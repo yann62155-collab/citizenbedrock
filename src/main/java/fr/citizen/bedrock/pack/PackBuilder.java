@@ -1,0 +1,283 @@
+package fr.citizen.bedrock.pack;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import fr.citizen.bedrock.CitizenBedrock;
+import fr.citizen.bedrock.remap.ItemRemapper;
+import fr.citizen.bedrock.remap.RemapTables;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedStoneWireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforgespi.language.IModFileInfo;
+
+import java.awt.image.BufferedImage;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Pack de textures automatique pour les joueurs console.
+ *
+ * Au démarrage, Citizen Bedrock lit les textures et modèles de TOUS les mods du serveur et fabrique :
+ *  - un pack de ressources Bedrock (envoyé automatiquement aux consoles par Geyser) ;
+ *  - les correspondances Geyser :
+ *      objets : chaque objet moddé garde son objet vanilla de remplacement, avec un numéro (custom_model_data)
+ *               que la console affiche avec la vraie icône et le vrai nom ;
+ *      blocs  : chaque bloc plein moddé est envoyé sous un état vanilla réservé (bloc musical, fil de redstone)
+ *               que la console affiche avec les vraies textures.
+ * Les joueurs PC ne voient aucune différence. Ajouter un mod = le pack se met à jour au prochain démarrage.
+ */
+public final class PackBuilder {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final int FIRST_CMD = 1_270_000;
+    private static volatile Map<Item, Integer> itemModels = Map.of();
+    private static volatile boolean built;
+    private static String summary = "pas encore construit";
+
+    private PackBuilder() {
+    }
+
+    /** Numéro d'apparence console d'un objet moddé (0 = aucun). */
+    public static int cmd(Item item) {
+        Integer v = itemModels.get(item);
+        return v == null ? 0 : v;
+    }
+
+    public static String summary() {
+        return summary;
+    }
+
+    /** Construit (ou met à jour) le pack avant le lancement du pont. Sans danger si ça échoue : on garde l'ancien affichage. */
+    public static synchronized void ensure(Path root, Path geyserFolder) {
+        if (built) return;
+        built = true;
+        if (!fr.citizen.bedrock.BedrockConfig.VALUES.packTextures) {
+            summary = "désactivé dans la configuration";
+            return;
+        }
+        long start = System.currentTimeMillis();
+        System.setProperty("java.awt.headless", "true");
+        try {
+            List<Path> roots = new ArrayList<>();
+            for (IModFileInfo info : ModList.get().getModFiles()) {
+                try {
+                    Path assets = info.getFile().findResource("assets");
+                    if (assets != null && Files.isDirectory(assets)) roots.add(assets);
+                } catch (RuntimeException ignored) {
+                }
+            }
+            AssetIndex assets = AssetIndex.of(roots);
+            ModelResolver models = new ModelResolver(assets);
+            Images images = new Images(assets);
+
+            Path idsFile = root.resolve("pack").resolve("ids.json");
+            JsonObject ids = Files.exists(idsFile)
+                    ? JsonParser.parseString(Files.readString(idsFile, StandardCharsets.UTF_8)).getAsJsonObject() : new JsonObject();
+            if (!ids.has("header")) ids.addProperty("header", UUID.randomUUID().toString());
+            if (!ids.has("module")) ids.addProperty("module", UUID.randomUUID().toString());
+            if (!ids.has("items")) ids.add("items", new JsonObject());
+            JsonObject itemIds = ids.getAsJsonObject("items");
+            int next = ids.has("next") ? ids.get("next").getAsInt() : FIRST_CMD;
+
+            // ---------------- blocs pleins
+            List<PackWriter.BlockSlot> slots = new ArrayList<>();
+            Map<Integer, Integer> overrides = buildBlocks(models, slots);
+
+            RemapTables.overrideBlockStates(overrides);
+            ItemRemapper.clearCache();
+
+            // ---------------- objets
+            List<PackWriter.ItemEntry> items = new ArrayList<>();
+            Map<Item, Integer> cmds = new IdentityHashMap<>();
+            List<Item> sorted = new ArrayList<>();
+            for (Item item : BuiltInRegistries.ITEM) {
+                if (!RemapTables.isVanilla(BuiltInRegistries.ITEM.getKey(item))) sorted.add(item);
+            }
+            sorted.sort(Comparator.comparing(i -> BuiltInRegistries.ITEM.getKey(i).toString()));
+            java.util.Set<String> usedIds = new java.util.HashSet<>();
+            for (Item item : sorted) {
+                ResourceLocation key = BuiltInRegistries.ITEM.getKey(item);
+                try {
+                    ModelResolver.ItemIcon icon = models.itemIcon(key.toString());
+                    BufferedImage img = icon == null ? null : render(icon, images);
+                    if (img == null) continue;
+                    int cmd;
+                    if (itemIds.has(key.toString())) {
+                        cmd = itemIds.get(key.toString()).getAsInt();
+                    } else {
+                        cmd = next++;
+                        itemIds.addProperty(key.toString(), cmd);
+                    }
+                    Item base = ItemRemapper.fallbackItem(item);
+                    String bedrockId = "citizen:" + PackWriter.sanitize(key.getNamespace() + "_" + key.getPath());
+                    while (!usedIds.add(bedrockId)) bedrockId = bedrockId + "_";
+                    String name = assets.translate(key.getNamespace(), item.getDescriptionId());
+                    if (name == null || name.isBlank()) name = pretty(key.getPath());
+                    boolean handheld = icon.handheld() || item instanceof TieredItem || item instanceof AxeItem;
+                    items.add(new PackWriter.ItemEntry(BuiltInRegistries.ITEM.getKey(base).toString(), cmd, bedrockId, name,
+                            item.getDefaultMaxStackSize(), base.getDefaultMaxStackSize(), handheld, img));
+                    cmds.put(item, cmd);
+                } catch (RuntimeException e) {
+                    CitizenBedrock.LOGGER.debug("[Citizen Bedrock] Icône impossible pour {}", key, e);
+                }
+            }
+            ids.addProperty("next", next);
+
+            Path packFile = geyserFolder.resolve("packs").resolve("CitizenTextures.mcpack");
+            PackWriter.Result result = new PackWriter(images).write(packFile, geyserFolder.resolve("custom_mappings"), items, slots,
+                    ids.get("header").getAsString(), ids.get("module").getAsString(),
+                    ids.has("hash") ? ids.get("hash").getAsString() : "", ids.has("version") ? ids.get("version").getAsInt() : 0);
+            ids.addProperty("hash", result.hash());
+            ids.addProperty("version", result.version());
+            Files.createDirectories(idsFile.getParent());
+            Files.writeString(idsFile, GSON.toJson(ids), StandardCharsets.UTF_8);
+
+            itemModels = cmds;
+            summary = result.items() + " objets et " + result.blocks() + " blocs texturés (pack v" + result.version()
+                    + (result.changed() ? ", mis à jour" : "") + ")";
+            CitizenBedrock.LOGGER.info("[Citizen Bedrock] Pack de textures console : {} en {} ms.", summary, System.currentTimeMillis() - start);
+        } catch (Exception e) {
+            summary = "erreur : " + e;
+            CitizenBedrock.LOGGER.error("[Citizen Bedrock] Pack de textures console impossible (affichage simplifié conservé)", e);
+        }
+    }
+
+    private static BufferedImage render(ModelResolver.ItemIcon icon, Images images) {
+        if (!icon.layers().isEmpty()) return images.layers(icon.layers());
+        if (icon.cube() != null) {
+            Map<String, String> t = icon.cube().textures();
+            BufferedImage top = face(images, icon.cube(), "up"), left = face(images, icon.cube(), "north"), right = face(images, icon.cube(), "east");
+            if (top == null || left == null || right == null) return null;
+            return Images.isometric(top, left, right);
+        }
+        return icon.flat() == null ? null : images.texture(icon.flat());
+    }
+
+    private static BufferedImage face(Images images, ModelResolver.CubeFaces cube, String face) {
+        BufferedImage img = images.texture(cube.textures().get(face));
+        return img != null && cube.tinted().contains(face) ? Images.tint(img, Images.FOLIAGE) : img;
+    }
+
+    // ------------------------------------------------------------------ blocs
+
+    /** Choisit un état vanilla réservé pour chaque apparence de bloc plein moddé. */
+    private static Map<Integer, Integer> buildBlocks(ModelResolver models, List<PackWriter.BlockSlot> slots) {
+        Map<Integer, Integer> overrides = new HashMap<>();
+        // 1) les blocs musicaux et fils de redstone réels gardent un seul état (la console ne voit pas la différence)
+        BlockState noteCanonical = Blocks.NOTE_BLOCK.defaultBlockState()
+                .setValue(BlockStateProperties.NOTEBLOCK_INSTRUMENT, NoteBlockInstrument.HARP)
+                .setValue(BlockStateProperties.NOTE, 24).setValue(BlockStateProperties.POWERED, false);
+        int noteCanonicalId = Block.BLOCK_STATE_REGISTRY.getId(noteCanonical);
+        List<BlockState> noteSlots = new ArrayList<>();
+        for (BlockState s : Blocks.NOTE_BLOCK.getStateDefinition().getPossibleStates()) {
+            overrides.put(Block.BLOCK_STATE_REGISTRY.getId(s), noteCanonicalId);
+            // la console n'accepte que 16 valeurs par propriété : 16 instruments x 16 notes x 2
+            if (s.getValue(BlockStateProperties.NOTEBLOCK_INSTRUMENT).ordinal() < 16 && s.getValue(BlockStateProperties.NOTE) < 16) {
+                noteSlots.add(s);
+            }
+        }
+        List<BlockState> wireSlots = new ArrayList<>();
+        for (BlockState s : Blocks.REDSTONE_WIRE.getStateDefinition().getPossibleStates()) {
+            BlockState canonical = s.setValue(RedStoneWireBlock.NORTH, RedstoneSide.NONE).setValue(RedStoneWireBlock.SOUTH, RedstoneSide.NONE)
+                    .setValue(RedStoneWireBlock.EAST, RedstoneSide.NONE).setValue(RedStoneWireBlock.WEST, RedstoneSide.NONE);
+            overrides.put(Block.BLOCK_STATE_REGISTRY.getId(s), Block.BLOCK_STATE_REGISTRY.getId(canonical));
+            if (s != canonical) wireSlots.add(s);
+        }
+
+        // 2) apparences des blocs moddés (états identiques à l'écran = même emplacement)
+        Map<String, List<BlockState>> byLook = new LinkedHashMap<>();
+        Map<String, PackWriter.BlockLook> looks = new HashMap<>();
+        List<Block> blocks = new ArrayList<>();
+        for (Block b : BuiltInRegistries.BLOCK) {
+            if (!RemapTables.isVanilla(BuiltInRegistries.BLOCK.getKey(b))) blocks.add(b);
+        }
+        // les mods Citizen d'abord, au cas où les emplacements manqueraient
+        blocks.sort(Comparator.comparing((Block b) -> !BuiltInRegistries.BLOCK.getKey(b).getNamespace().startsWith("citizen"))
+                .thenComparing(b -> BuiltInRegistries.BLOCK.getKey(b).toString()));
+        for (Block block : blocks) {
+            String id = BuiltInRegistries.BLOCK.getKey(block).toString();
+            for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+                try {
+                    ModelResolver.Variant v = models.variant(id, properties(state));
+                    if (v == null) continue;
+                    ModelResolver.CubeFaces faces = models.cube(v.model());
+                    if (faces == null) continue;
+                    float hardness = state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+                    PackWriter.BlockLook look = new PackWriter.BlockLook(faces, v.x(), v.y(), state.getLightEmission(), hardness);
+                    looks.putIfAbsent(look.key(), look);
+                    byLook.computeIfAbsent(look.key(), k -> new ArrayList<>()).add(state);
+                } catch (RuntimeException ignored) {
+                }
+            }
+        }
+
+        // 3) attribution : blocs à casse instantanée sur les fils de redstone, les autres d'abord sur les blocs musicaux
+        int note = 0, wire = 0, missing = 0;
+        for (Map.Entry<String, List<BlockState>> e : byLook.entrySet()) {
+            PackWriter.BlockLook look = looks.get(e.getKey());
+            BlockState slot;
+            if (look.hardness() > 0 && note < noteSlots.size()) slot = noteSlots.get(note++);
+            else if (wire < wireSlots.size()) slot = wireSlots.get(wire++);
+            else if (note < noteSlots.size()) slot = noteSlots.get(note++);
+            else {
+                missing++;
+                continue;
+            }
+            int slotId = Block.BLOCK_STATE_REGISTRY.getId(slot);
+            for (BlockState s : e.getValue()) overrides.put(Block.BLOCK_STATE_REGISTRY.getId(s), slotId);
+            slots.add(new PackWriter.BlockSlot(BuiltInRegistries.BLOCK.getKey(slot.getBlock()).toString(), propertyString(slot), look));
+        }
+        if (missing > 0) {
+            CitizenBedrock.LOGGER.warn("[Citizen Bedrock] {} apparences de blocs sans emplacement console (affichage simplifié).", missing);
+        }
+        return overrides;
+    }
+
+    /** Propriétés d'un état (nom -> valeur) comme dans les fichiers blockstates. */
+    public static Map<String, String> properties(BlockState state) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Property<?> p : state.getProperties()) out.put(p.getName(), valueName(state, p));
+        return out;
+    }
+
+    /** « a=1,b=2 » trié par nom, comme Geyser l'attend. */
+    private static String propertyString(BlockState state) {
+        List<String> parts = new ArrayList<>();
+        properties(state).entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .forEach(e -> parts.add(e.getKey() + "=" + e.getValue()));
+        return String.join(",", parts);
+    }
+
+    private static <T extends Comparable<T>> String valueName(BlockState state, Property<T> p) {
+        return p.getName(state.getValue(p));
+    }
+
+    private static String pretty(String path) {
+        String s = path.replace('_', ' ').replace('/', ' ');
+        return s.isEmpty() ? path : s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1);
+    }
+}

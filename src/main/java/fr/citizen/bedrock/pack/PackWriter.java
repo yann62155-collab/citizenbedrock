@@ -1,0 +1,304 @@
+package fr.citizen.bedrock.pack;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+/**
+ * Écrit le pack de ressources Bedrock (.mcpack) et les fichiers de correspondance Geyser
+ * (objets : custom_model_data -> objet Bedrock texturé ; blocs : état vanilla réservé -> bloc Bedrock texturé).
+ */
+public final class PackWriter {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    /** Un objet moddé affiché avec sa vraie icône. */
+    public record ItemEntry(String javaBase, int cmd, String bedrockId, String name, int maxStack, int baseMaxStack,
+                            boolean handheld, BufferedImage icon) {
+    }
+
+    /** Apparence d'un bloc plein moddé. */
+    public record BlockLook(ModelResolver.CubeFaces faces, int rotX, int rotY, int light, float hardness) {
+        public String key() {
+            return faces.key() + rotX + "," + rotY + "," + light + "," + Math.round(hardness * 10);
+        }
+    }
+
+    /** Un état vanilla réservé (ex. « minecraft:note_block » + « instrument=bell,note=3,powered=false ») et ce qu'il affiche. */
+    public record BlockSlot(String javaBlock, String properties, BlockLook look) {
+    }
+
+    public record Result(boolean changed, int version, int items, int blocks, int textures, String hash) {
+    }
+
+    private final Images images;
+    private final Map<String, byte[]> files = new TreeMap<>();
+    private final Map<String, String> terrainKeys = new LinkedHashMap<>();
+    private final Map<String, String> renderMethods = new LinkedHashMap<>();
+
+    public PackWriter(Images images) {
+        this.images = images;
+    }
+
+    /**
+     * @param previousHash empreinte du pack précédent (pour savoir s'il a changé)
+     * @param previousVersion version précédente : +1 si le contenu change (les consoles retéléchargent)
+     */
+    public Result write(Path packFile, Path mappingsDir, List<ItemEntry> items, List<BlockSlot> blocks,
+                        String headerUuid, String moduleUuid, String previousHash, int previousVersion) throws IOException {
+        // ----- objets
+        JsonObject itemTextures = new JsonObject();
+        itemTextures.addProperty("resource_pack_name", "citizen");
+        itemTextures.addProperty("texture_name", "atlas.items");
+        JsonObject itemData = new JsonObject();
+        itemTextures.add("texture_data", itemData);
+        Map<String, JsonArray> byBase = new TreeMap<>();
+        for (ItemEntry e : items) {
+            String icon = e.bedrockId().replace(':', '.');
+            String path = "textures/citizen/items/" + e.bedrockId().substring(e.bedrockId().indexOf(':') + 1);
+            files.put(path + ".png", Images.png(e.icon()));
+            JsonObject tex = new JsonObject();
+            tex.addProperty("textures", path);
+            itemData.add(icon, tex);
+
+            JsonObject def = new JsonObject();
+            def.addProperty("type", "legacy");
+            def.addProperty("custom_model_data", e.cmd());
+            def.addProperty("bedrock_identifier", e.bedrockId());
+            def.addProperty("display_name", e.name());
+            JsonObject options = new JsonObject();
+            options.addProperty("icon", icon);
+            options.addProperty("allow_offhand", true);
+            if (e.handheld()) options.addProperty("display_handheld", true);
+            options.addProperty("creative_category", "items");
+            def.add("bedrock_options", options);
+            if (e.maxStack() != e.baseMaxStack() && e.maxStack() >= 1 && e.maxStack() <= 99 && e.baseMaxStack() > 1) {
+                JsonObject components = new JsonObject();
+                components.addProperty("minecraft:max_stack_size", e.maxStack());
+                def.add("components", components);
+            }
+            byBase.computeIfAbsent(e.javaBase(), k -> new JsonArray()).add(def);
+        }
+        files.put("textures/item_texture.json", GSON.toJson(itemTextures).getBytes(StandardCharsets.UTF_8));
+        JsonObject itemMappings = new JsonObject();
+        itemMappings.addProperty("format_version", 2);
+        JsonObject mappedItems = new JsonObject();
+        byBase.forEach(mappedItems::add);
+        itemMappings.add("items", mappedItems);
+
+        // ----- blocs
+        JsonObject blockMappings = new JsonObject();
+        blockMappings.addProperty("format_version", 1);
+        JsonObject mappedBlocks = new JsonObject();
+        Map<String, JsonObject> overridesByBlock = new TreeMap<>();
+        for (BlockSlot slot : blocks) {
+            JsonObject override = blockComponents(slot.look());
+            if (override == null) continue;
+            overridesByBlock.computeIfAbsent(slot.javaBlock(), k -> new JsonObject()).add(slot.properties(), override);
+        }
+        int n = 0;
+        for (Map.Entry<String, JsonObject> e : overridesByBlock.entrySet()) {
+            JsonObject def = new JsonObject();
+            def.addProperty("name", "citizen_blocks_" + (n++));
+            def.addProperty("display_name", "Bloc du royaume");
+            def.addProperty("only_override_states", true);
+            def.addProperty("included_in_creative_inventory", false);
+            def.addProperty("place_air", true);
+            def.add("state_overrides", e.getValue());
+            mappedBlocks.add(e.getKey(), def);
+        }
+        blockMappings.add("blocks", mappedBlocks);
+        JsonObject terrain = new JsonObject();
+        terrain.addProperty("resource_pack_name", "citizen");
+        terrain.addProperty("texture_name", "atlas.terrain");
+        terrain.addProperty("padding", 8);
+        terrain.addProperty("num_mip_levels", 4);
+        JsonObject terrainData = new JsonObject();
+        terrainKeys.forEach((key, path) -> {
+            JsonObject t = new JsonObject();
+            t.addProperty("textures", path);
+            terrainData.add(key, t);
+        });
+        terrain.add("texture_data", terrainData);
+        files.put("textures/terrain_texture.json", GSON.toJson(terrain).getBytes(StandardCharsets.UTF_8));
+
+        byte[] itemJson = GSON.toJson(itemMappings).getBytes(StandardCharsets.UTF_8);
+        byte[] blockJson = GSON.toJson(blockMappings).getBytes(StandardCharsets.UTF_8);
+
+        // ----- empreinte : on ne change la version que si le contenu change
+        String hash = hash(itemJson, blockJson);
+        boolean changed = !hash.equals(previousHash) || !Files.exists(packFile);
+        int version = changed ? previousVersion + 1 : previousVersion;
+
+        JsonObject manifest = new JsonObject();
+        manifest.addProperty("format_version", 2);
+        JsonObject header = new JsonObject();
+        header.addProperty("name", "Royaume de Citizen");
+        header.addProperty("description", "Textures des mods du serveur Citizen");
+        header.addProperty("uuid", headerUuid);
+        header.add("version", version(version));
+        header.add("min_engine_version", array(1, 21, 0));
+        manifest.add("header", header);
+        JsonArray modules = new JsonArray();
+        JsonObject module = new JsonObject();
+        module.addProperty("type", "resources");
+        module.addProperty("uuid", moduleUuid);
+        module.add("version", version(version));
+        modules.add(module);
+        manifest.add("modules", modules);
+        files.put("manifest.json", GSON.toJson(manifest).getBytes(StandardCharsets.UTF_8));
+
+        Files.createDirectories(mappingsDir);
+        Files.createDirectories(packFile.getParent());
+        if (changed) {
+            writeZip(packFile);
+        }
+        writeIfDifferent(mappingsDir.resolve("citizen_items.json"), itemJson);
+        writeIfDifferent(mappingsDir.resolve("citizen_blocks.json"), blockJson);
+        return new Result(changed, version, items.size(), overridesByBlock.values().stream().mapToInt(JsonObject::size).sum(),
+                terrainKeys.size(), hash);
+    }
+
+    private JsonObject blockComponents(BlockLook look) {
+        JsonObject materials = new JsonObject();
+        String common = null;
+        boolean allSame = true;
+        Map<String, String> keys = new LinkedHashMap<>();
+        for (String face : ModelResolver.FACES) {
+            String key = terrainTexture(look.faces().textures().get(face), look.faces().tinted().contains(face));
+            if (key == null) return null;
+            keys.put(face, key);
+            if (common == null) common = key;
+            else if (!common.equals(key)) allSame = false;
+        }
+        String method = "opaque";
+        for (String key : keys.values()) {
+            String m = renderMethods.getOrDefault(key, "opaque");
+            if (m.equals("blend")) method = "blend";
+            else if (m.equals("alpha_test") && !method.equals("blend")) method = "alpha_test";
+        }
+        JsonObject star = material(allSame ? common : keys.get("north"), method);
+        materials.add("*", star);
+        if (!allSame) {
+            for (Map.Entry<String, String> e : keys.entrySet()) materials.add(e.getKey(), material(e.getValue(), method));
+        }
+        JsonObject o = new JsonObject();
+        o.add("material_instances", materials);
+        // le bloc vanilla réservé peut être sans collision (fil de redstone) : on force un cube plein
+        JsonObject box = new JsonObject();
+        box.add("origin", array(-8, 0, -8));
+        box.add("size", array(16, 16, 16));
+        o.add("collision_box", box);
+        o.add("selection_box", box.deepCopy());
+        if (look.light() > 0) o.addProperty("light_emission", Math.min(15, look.light()));
+        o.addProperty("light_dampening", method.equals("opaque") ? 15 : 1);
+        // pas de « destructible_by_mining » : c'est Geyser (puis le serveur) qui règle la durée de casse
+        if (look.rotX() != 0 || look.rotY() != 0) {
+            JsonObject transformation = new JsonObject();
+            // Java tourne dans le sens horaire, Bedrock dans le sens trigonométrique
+            transformation.add("rotation", array((360 - look.rotX()) % 360, (360 - look.rotY()) % 360, 0));
+            o.add("transformation", transformation);
+        }
+        return o;
+    }
+
+    private static JsonObject material(String texture, String method) {
+        JsonObject m = new JsonObject();
+        m.addProperty("texture", texture);
+        m.addProperty("render_method", method);
+        m.addProperty("face_dimming", true);
+        m.addProperty("ambient_occlusion", true);
+        return m;
+    }
+
+    /** Copie une texture de bloc dans le pack (teinte appliquée si besoin) et renvoie sa clé terrain_texture. */
+    private String terrainTexture(String tex, boolean tinted) {
+        String n = ModelResolver.norm(tex);
+        String key = "citizen_" + sanitize(n.replace(':', '_')) + (tinted ? "_tint" : "");
+        if (terrainKeys.containsKey(key)) return key;
+        BufferedImage img = images.texture(n);
+        if (img == null) return null;
+        if (tinted) img = Images.tint(img, Images.FOLIAGE);
+        String path = "textures/citizen/blocks/" + key.substring("citizen_".length());
+        files.put(path + ".png", Images.png(img));
+        terrainKeys.put(key, path);
+        renderMethods.put(key, Images.renderMethod(img));
+        return key;
+    }
+
+    public static String sanitize(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : s.toLowerCase(Locale.ROOT).toCharArray()) {
+            sb.append((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' ? c : '_');
+        }
+        return sb.toString();
+    }
+
+    private String hash(byte[]... extra) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            for (Map.Entry<String, byte[]> e : files.entrySet()) {
+                if (e.getKey().equals("manifest.json")) continue;
+                md.update(e.getKey().getBytes(StandardCharsets.UTF_8));
+                md.update(e.getValue());
+            }
+            for (byte[] b : extra) md.update(b);
+            return HexFormat.of().formatHex(md.digest()).substring(0, 32);
+        } catch (Exception e) {
+            return String.valueOf(System.nanoTime());
+        }
+    }
+
+    private void writeZip(Path packFile) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            for (Map.Entry<String, byte[]> e : files.entrySet()) {
+                ZipEntry entry = new ZipEntry(e.getKey());
+                entry.setTime(0);
+                zip.putNextEntry(entry);
+                zip.write(e.getValue());
+                zip.closeEntry();
+            }
+        }
+        Path tmp = packFile.resolveSibling(packFile.getFileName() + ".tmp");
+        Files.write(tmp, bytes.toByteArray());
+        Files.move(tmp, packFile, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static void writeIfDifferent(Path file, byte[] content) throws IOException {
+        if (Files.exists(file) && java.util.Arrays.equals(Files.readAllBytes(file), content)) return;
+        Files.write(file, content);
+    }
+
+    private static JsonArray version(int v) {
+        return array(1, 0, v);
+    }
+
+    private static JsonArray array(Number... values) {
+        JsonArray a = new JsonArray();
+        for (Number v : values) a.add(v);
+        return a;
+    }
+
+    public static List<String> nothing() {
+        return new ArrayList<>();
+    }
+}

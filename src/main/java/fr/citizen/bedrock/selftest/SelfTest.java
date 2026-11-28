@@ -284,6 +284,18 @@ public final class SelfTest {
             Thread.sleep(1000);
         }
         check(BridgeManager.state() == BridgeManager.State.PRET, "pont Bedrock prêt (" + BridgeManager.versions() + ")");
+        // 5b. Pack de textures console
+        String pack = fr.citizen.bedrock.pack.PackBuilder.summary();
+        check(!pack.startsWith("erreur") && !pack.startsWith("pas encore"), "pack de textures console : " + pack);
+        check(fr.citizen.bedrock.pack.PackBuilder.cmd(testItem.get()) > 0, "objet moddé avec sa vraie icône console");
+        check(RemapTables.vanillaState(testBlock.get().defaultBlockState()).getBlock() == Blocks.NOTE_BLOCK,
+                "bloc moddé envoyé sur un emplacement texturé (" + RemapTables.vanillaState(testBlock.get().defaultBlockState()) + ")");
+        check(java.nio.file.Files.exists(BridgeManager.root().resolve("runtime/plugins/Geyser/packs/CitizenTextures.mcpack")), "pack écrit pour Geyser");
+        try {
+            Thread.sleep(3000);
+        } catch (InterruptedException ignored) {
+        }
+        check(BridgeManager.MAPPING_ERRORS.isEmpty(), "Geyser accepte le pack et les correspondances " + BridgeManager.MAPPING_ERRORS);
 
         // 6. Le compte Xbox (onglet Amis) démarre et demande sa connexion Microsoft
         deadline = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(3);
