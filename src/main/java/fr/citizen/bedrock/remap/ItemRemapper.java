@@ -62,6 +62,11 @@ public final class ItemRemapper {
             int damage = Math.round((float) stack.getDamageValue() / stack.getMaxDamage() * out.getMaxDamage());
             out.setDamageValue(Math.min(out.getMaxDamage() - 1, Math.max(0, damage)));
         }
+        // Apparence console : vraie icône du mod (pack de textures automatique)
+        int model = fr.citizen.bedrock.pack.PackBuilder.cmd(item);
+        if (model > 0) {
+            out.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(model));
+        }
         if (stack.isEnchanted()) {
             out.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         }
@@ -115,6 +120,10 @@ public final class ItemRemapper {
             }
         }
         return new ItemStack(stack.getItemHolder(), stack.getCount(), builder.build());
+    }
+
+    public static void clearCache() {
+        FALLBACKS.clear();
     }
 
     /** Objet vanilla choisi pour représenter un objet moddé. */

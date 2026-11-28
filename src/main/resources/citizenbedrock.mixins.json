@@ -28,7 +28,8 @@
     "NetworkRegistryChannelMixin",
     "LivingEntityAccessor",
     "EntityControlMixin",
-    "PlayerRidingMixin"
+    "PlayerRidingMixin",
+    "ServerPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

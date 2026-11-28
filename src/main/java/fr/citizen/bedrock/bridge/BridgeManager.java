@@ -69,6 +69,9 @@ public final class BridgeManager {
         return server;
     }
 
+    /** Erreurs signalées par Geyser au chargement du pack de textures / des correspondances. */
+    public static final java.util.List<String> MAPPING_ERRORS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     public static Path root() {
         return FMLPaths.GAMEDIR.get().resolve(CitizenBedrock.MODID);
     }
@@ -187,6 +190,9 @@ public final class BridgeManager {
         downloader.ensureViaProxy(viaProxyJar, cfg.miseAJourAuto);
         downloader.ensureGeyser(geyserJar, cfg.miseAJourAuto);
 
+        // Pack de textures console (icônes, noms et textures des mods) : fabriqué avant le démarrage de Geyser
+        fr.citizen.bedrock.pack.PackBuilder.ensure(root(), geyserFolder);
+
         // Ancienne version du module (extension Geyser) : remplacée par le programme séparé XboxAccount
         Files.deleteIfExists(geyserFolder.resolve("extensions").resolve("MCXboxBroadcastExtension.jar"));
 
@@ -256,6 +262,11 @@ public final class BridgeManager {
                                 cfg.adressePublique, cfg.portBedrock);
                         if (cfg.compteXboxAmis) XboxAccount.start();
                     }
+                }
+                String lower = clean.toLowerCase(java.util.Locale.ROOT);
+                if ((lower.contains("mapping") || lower.contains("resource pack") || lower.contains("custom block") || lower.contains("custom item"))
+                        && (lower.contains("error") || lower.contains("invalid") || lower.contains("failed") || lower.contains("exception"))) {
+                    MAPPING_ERRORS.add(clean);
                 }
                 CitizenBedrock.LOGGER.info("[Pont] {}", clean);
             }

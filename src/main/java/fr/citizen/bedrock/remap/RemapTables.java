@@ -111,6 +111,16 @@ public final class RemapTables {
         blockStates = table;
     }
 
+    /** Remplacements supplémentaires (pack de textures console) : id d'état -> id d'état vanilla affiché. */
+    public static synchronized void overrideBlockStates(Map<Integer, Integer> overrides) {
+        int[] table = blockStates.clone();
+        for (Map.Entry<Integer, Integer> e : overrides.entrySet()) {
+            int from = e.getKey(), to = e.getValue();
+            if (from >= 0 && from < table.length && to >= 0 && to < vanillaStateCount) table[from] = to;
+        }
+        blockStates = table;
+    }
+
     /** État vanilla qui remplace un état moddé (ou l'état lui-même s'il est vanilla). */
     public static BlockState vanillaState(BlockState state) {
         int id = Block.BLOCK_STATE_REGISTRY.getId(state);

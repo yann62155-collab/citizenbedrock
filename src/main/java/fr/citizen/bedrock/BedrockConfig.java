@@ -41,6 +41,11 @@ public final class BedrockConfig {
         public int memoirePontMo = 512;
         /** Vérifier et télécharger les mises à jour de Geyser et ViaProxy à chaque démarrage. */
         public boolean miseAJourAuto = true;
+        /**
+         * Pack de textures console fabriqué automatiquement à partir de tous les mods du serveur
+         * (vraies icônes, vrais noms et vraies textures de blocs pour les joueurs console).
+         */
+        public boolean packTextures = true;
 
         /**
          * Compte Xbox du serveur (onglet Amis) : les joueurs console ajoutent ce compte en ami
