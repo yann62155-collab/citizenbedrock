@@ -35,7 +35,7 @@ public abstract class ServerPlayerGameModeMixin {
     @Inject(method = "handleBlockBreakAction", at = @At("TAIL"))
     private void citizenbedrock$finishConsoleBreak(BlockPos pos, ServerboundPlayerActionPacket.Action action, Direction face,
                                                    int maxBuildHeight, int sequence, CallbackInfo ci) {
-        if (action != ServerboundPlayerActionPacket.Action.START_DESTROY || !isDestroyingBlock || hasDelayedDestroy) return;
+        if (action != ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK || !isDestroyingBlock || hasDelayedDestroy) return;
         if (!pos.equals(destroyPos) || !BedrockPlayers.isBedrock(player)) return;
         BlockState real = level.getBlockState(pos);
         BlockState shown = RemapTables.vanillaState(real);
