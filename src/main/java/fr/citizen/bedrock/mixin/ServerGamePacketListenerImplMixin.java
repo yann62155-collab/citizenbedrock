@@ -74,6 +74,33 @@ public abstract class ServerGamePacketListenerImplMixin {
                 net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 
+    /** Affiche montrée en cadre sur console : frapper le cadre casse l'affiche, accroupi + clic droit choisit l'image. */
+    @Inject(method = "handleInteract", at = @At("HEAD"), cancellable = true)
+    private void citizenbedrock$posterFrame(net.minecraft.network.protocol.game.ServerboundInteractPacket packet, CallbackInfo ci) {
+        if (!player.server.isSameThread()) return;
+        if (BedrockSession.get(player.connection.getConnection()) == null) return;
+        net.minecraft.core.BlockPos pos = fr.citizen.bedrock.forms.PosterBridge.posterOfFrame(player,
+                ((InteractPacketAccessor) packet).citizenbedrock$entityId());
+        if (pos == null) return;
+        boolean[] attack = {false};
+        packet.dispatch(new net.minecraft.network.protocol.game.ServerboundInteractPacket.Handler() {
+            @Override
+            public void onInteraction(net.minecraft.world.InteractionHand hand) {
+            }
+
+            @Override
+            public void onInteraction(net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.Vec3 at) {
+            }
+
+            @Override
+            public void onAttack() {
+                attack[0] = true;
+            }
+        });
+        fr.citizen.bedrock.forms.PosterBridge.interact(player, pos, attack[0]);
+        ci.cancel();
+    }
+
     /** Fermeture d'un coffre avec action (colis à envoyer, machine à clés) : on propose d'abord l'action. */
     /** Joueur console sur une monture moddée : frapper = souffle de la monture (tâche principale uniquement). */
     @Inject(method = "handleAnimate", at = @At("TAIL"))
