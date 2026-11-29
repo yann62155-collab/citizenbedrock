@@ -38,6 +38,10 @@ public final class EntitySubstitutes {
             }
         }
         if (!(entity instanceof LivingEntity)) {
+            // portail 3D des donjons de guilde : apparence fournie par le pack console (sur le crâne de wither)
+            if (key.toString().equals("citizenguilds:dungeon_gate_visual") && fr.citizen.bedrock.pack.PackBuilder.hasGateModel()) {
+                return EntityType.WITHER_SKULL;
+            }
             EntityType<?> projectile = projectileType(entity);
             if (projectile != null) return projectile;
             return carcassType(entity);
