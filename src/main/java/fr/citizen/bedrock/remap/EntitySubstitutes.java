@@ -107,6 +107,18 @@ public final class EntitySubstitutes {
         return null;
     }
 
+    /** Type (1 feu, 2 glace, 3 foudre) * 4 + couleur (variante 0..3) d'un dragon d'Ice and Fire. */
+    public static int dragonStyle(Entity entity) {
+        String cls = entity.getClass().getSimpleName().toLowerCase(Locale.ROOT);
+        int type = cls.contains("ice") ? 2 : cls.contains("lightning") ? 3 : 1;
+        int color = 0;
+        try {
+            color = (int) entity.getClass().getMethod("getVariant").invoke(entity);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+        return type * 4 + Math.max(0, Math.min(3, color));
+    }
+
     /** Dragon d'Ice and Fire (ou d'un autre mod) : créature vivante dont la classe descend d'une base « dragon ». */
     public static boolean isDragon(Entity entity) {
         if (!(entity instanceof LivingEntity)) return false;
@@ -144,6 +156,10 @@ public final class EntitySubstitutes {
      */
     public static double scaleFor(Entity entity, EntityType<?> target) {
         if (!(entity instanceof LivingEntity) || target == EntityType.PLAYER) return 1.0;
+        if (target == EntityType.ENDER_DRAGON && fr.citizen.bedrock.pack.PackBuilder.hasDragonModels()) {
+            // vrai modèle de dragon : la boîte de collision console (16 de large) suit la vraie largeur du dragon
+            return Math.max(0.02, Math.min(10.0, entity.getBbWidth() / 16.0));
+        }
         float tw = target.getWidth();
         float th = target.getHeight();
         if (tw <= 0 || th <= 0) return 1.0;

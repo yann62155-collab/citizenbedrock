@@ -25,6 +25,8 @@ public final class BedrockSession {
     public final java.util.Map<Integer, Integer> substitutedEntities = new java.util.concurrent.ConcurrentHashMap<>();
     /** Créatures affichées comme des personnages (joueurs factices) : id réseau -> UUID du profil. */
     /** Créatures affichées à une autre taille (attribut « scale ») : id -> taille. */
+    /** Dragons affichés avec leur vrai modèle : id -> type * 4 + couleur. */
+    public final java.util.Map<Integer, Integer> dragonStyles = new java.util.concurrent.ConcurrentHashMap<>();
     public final java.util.Map<Integer, Double> entityScales = new java.util.concurrent.ConcurrentHashMap<>();
     /** Créatures montrées en dragon de l'End : sa tête est à l'opposé du sens habituel, on retourne l'orientation. */
     public final IntSet flippedYaw = IntSets.synchronize(new IntOpenHashSet());
