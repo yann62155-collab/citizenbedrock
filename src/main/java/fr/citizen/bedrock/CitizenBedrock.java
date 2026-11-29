@@ -52,6 +52,7 @@ public final class CitizenBedrock {
             if (e.getEntity() instanceof ServerPlayer sp && BedrockPlayers.isBedrock(sp)) {
                 fr.citizen.bedrock.forms.QuickMenu.tick(sp);
                 ConsoleMounts.tick(sp);
+                fr.citizen.bedrock.forms.PosterBridge.tick(sp);
             }
         });
         NeoForge.EVENT_BUS.addListener(this::onRightClickItem);
@@ -120,5 +121,6 @@ public final class CitizenBedrock {
         fr.citizen.bedrock.forms.BedrockForms.forget(event.getEntity().getUUID());
         fr.citizen.bedrock.forms.QuickMenu.forget(event.getEntity().getUUID());
         ConsoleMounts.forget(event.getEntity().getUUID());
+        fr.citizen.bedrock.forms.PosterBridge.forget(event.getEntity().getUUID());
     }
 }
