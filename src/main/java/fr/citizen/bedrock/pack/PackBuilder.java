@@ -57,6 +57,7 @@ public final class PackBuilder {
     private static volatile Map<Item, Integer> itemModels = Map.of();
     private static volatile boolean built;
     private static volatile boolean dragonModels;
+    private static volatile boolean gateModel;
     private static String summary = "pas encore construit";
 
     private PackBuilder() {
@@ -66,6 +67,11 @@ public final class PackBuilder {
     public static int cmd(Item item) {
         Integer v = itemModels.get(item);
         return v == null ? 0 : v;
+    }
+
+    /** Le portail 3D des donjons de guilde est dans le pack console. */
+    public static boolean hasGateModel() {
+        return gateModel;
     }
 
     /** Les vrais modèles de dragons d'Ice and Fire sont dans le pack console. */
@@ -178,6 +184,8 @@ public final class PackBuilder {
                 }
                 dragons = DragonPack.build(assets, images, writer, rootScale);
             }
+            boolean gate = ModList.get().isLoaded("citizenguilds");
+            if (gate) GatePack.build(writer);
             PackWriter.Result result = writer.write(packFile, geyserFolder.resolve("custom_mappings"), items, slots,
                     ids.get("header").getAsString(), ids.get("module").getAsString(),
                     ids.has("hash") ? ids.get("hash").getAsString() : "", ids.has("version") ? ids.get("version").getAsInt() : 0);
@@ -188,6 +196,7 @@ public final class PackBuilder {
 
             itemModels = cmds;
             dragonModels = dragons > 0;
+            gateModel = gate;
             summary = result.items() + " objets, " + result.blocks() + " blocs" + (dragons > 0 ? ", " + dragons + " modèles de dragons" : "")
                     + " (pack v" + result.version()
                     + (result.changed() ? ", mis à jour" : "") + ")";
@@ -308,6 +317,11 @@ public final class PackBuilder {
                     if ((p.getName().equals("axis") && v.equals("z")) || (p.getName().equals("facing") && (v.equals("east") || v.equals("west")))) {
                         alongZ = true;
                     }
+                }
+                if (key.getNamespace().equals("citizenguilds") && ModList.get().isLoaded("citizenguilds")) {
+                    // le portail de guilde est dessiné par sa créature 3D : ses blocs restent invisibles et traversables
+                    overrides.put(id, Block.BLOCK_STATE_REGISTRY.getId(Blocks.STRUCTURE_VOID.defaultBlockState()));
+                    continue;
                 }
                 overrides.put(id, Block.BLOCK_STATE_REGISTRY.getId(Blocks.NETHER_PORTAL.defaultBlockState()
                         .setValue(BlockStateProperties.HORIZONTAL_AXIS, alongZ ? net.minecraft.core.Direction.Axis.Z : net.minecraft.core.Direction.Axis.X)));
