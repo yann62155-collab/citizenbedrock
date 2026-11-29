@@ -56,6 +56,7 @@ public final class PackBuilder {
     private static final int FIRST_CMD = 1_270_000;
     private static volatile Map<Item, Integer> itemModels = Map.of();
     private static volatile boolean built;
+    private static volatile boolean dragonModels;
     private static String summary = "pas encore construit";
 
     private PackBuilder() {
@@ -65,6 +66,11 @@ public final class PackBuilder {
     public static int cmd(Item item) {
         Integer v = itemModels.get(item);
         return v == null ? 0 : v;
+    }
+
+    /** Les vrais modèles de dragons d'Ice and Fire sont dans le pack console. */
+    public static boolean hasDragonModels() {
+        return dragonModels;
     }
 
     public static String summary() {
@@ -138,8 +144,21 @@ public final class PackBuilder {
                     String name = assets.translate(key.getNamespace(), item.getDescriptionId());
                     if (name == null || name.isBlank()) name = pretty(key.getPath());
                     boolean handheld = icon.handheld() || item instanceof TieredItem || item instanceof AxeItem;
+                    String armorSlot = null;
+                    BufferedImage armorTexture = null;
+                    if (item instanceof net.minecraft.world.item.ArmorItem armor && base instanceof net.minecraft.world.item.ArmorItem) {
+                        armorSlot = switch (armor.getType()) {
+                            case HELMET -> "helmet";
+                            case CHESTPLATE -> "chestplate";
+                            case LEGGINGS -> "leggings";
+                            case BOOTS -> "boots";
+                            default -> null;
+                        };
+                        if (armorSlot != null) armorTexture = armorTexture(armor, images);
+                    }
                     items.add(new PackWriter.ItemEntry(BuiltInRegistries.ITEM.getKey(base).toString(), cmd, bedrockId, name,
-                            item.getDefaultMaxStackSize(), base.getDefaultMaxStackSize(), handheld, img));
+                            item.getDefaultMaxStackSize(), base.getDefaultMaxStackSize(), handheld, img,
+                            armorTexture == null ? null : armorSlot, armorTexture));
                     cmds.put(item, cmd);
                 } catch (RuntimeException e) {
                     CitizenBedrock.LOGGER.debug("[Citizen Bedrock] Icône impossible pour {}", key, e);
@@ -148,7 +167,18 @@ public final class PackBuilder {
             ids.addProperty("next", next);
 
             Path packFile = geyserFolder.resolve("packs").resolve("CitizenTextures.mcpack");
-            PackWriter.Result result = new PackWriter(images).write(packFile, geyserFolder.resolve("custom_mappings"), items, slots,
+            PackWriter writer = new PackWriter(images);
+            int dragons = 0;
+            if (ModList.get().isLoaded("iceandfire")) {
+                Map<String, Double> rootScale = new HashMap<>();
+                for (String type : DragonPack.TYPES) {
+                    var entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.fromNamespaceAndPath("iceandfire", type + "_dragon"));
+                    // taille du modèle = taille de rendu / 3 ; largeur de collision = largeur de base x taille x 0,35
+                    entityType.ifPresent(t -> rootScale.put(type, 16.0 / (1.05 * Math.max(0.1f, t.getWidth()))));
+                }
+                dragons = DragonPack.build(assets, images, writer, rootScale);
+            }
+            PackWriter.Result result = writer.write(packFile, geyserFolder.resolve("custom_mappings"), items, slots,
                     ids.get("header").getAsString(), ids.get("module").getAsString(),
                     ids.has("hash") ? ids.get("hash").getAsString() : "", ids.has("version") ? ids.get("version").getAsInt() : 0);
             ids.addProperty("hash", result.hash());
@@ -157,7 +187,9 @@ public final class PackBuilder {
             Files.writeString(idsFile, GSON.toJson(ids), StandardCharsets.UTF_8);
 
             itemModels = cmds;
-            summary = result.items() + " objets et " + result.blocks() + " blocs texturés (pack v" + result.version()
+            dragonModels = dragons > 0;
+            summary = result.items() + " objets, " + result.blocks() + " blocs" + (dragons > 0 ? ", " + dragons + " modèles de dragons" : "")
+                    + " (pack v" + result.version()
                     + (result.changed() ? ", mis à jour" : "") + ")";
             CitizenBedrock.LOGGER.info("[Citizen Bedrock] Pack de textures console : {} en {} ms.", summary, System.currentTimeMillis() - start);
         } catch (Exception e) {
@@ -175,6 +207,32 @@ public final class PackBuilder {
             return Images.isometric(top, left, right);
         }
         return icon.flat() == null ? null : images.texture(icon.flat());
+    }
+
+    /** Texture d'armure du mod (format standard 64x32 ou multiple), calques superposés. */
+    private static BufferedImage armorTexture(net.minecraft.world.item.ArmorItem armor, Images images) {
+        try {
+            boolean inner = armor.getType() == net.minecraft.world.item.ArmorItem.Type.LEGGINGS;
+            BufferedImage out = null;
+            for (var layer : armor.getMaterial().value().layers()) {
+                ResourceLocation tex = layer.texture(inner);
+                String path = tex.getPath();
+                if (path.startsWith("textures/")) path = path.substring("textures/".length());
+                if (path.endsWith(".png")) path = path.substring(0, path.length() - 4);
+                BufferedImage img = images.texture(tex.getNamespace() + ":" + path);
+                if (img == null || img.getWidth() != img.getHeight() * 2) continue;
+                if (layer.dyeable()) img = Images.tint(img, 0xA06540); // couleur cuir par défaut
+                if (out == null) {
+                    out = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+                }
+                java.awt.Graphics2D g = out.createGraphics();
+                g.drawImage(img, 0, 0, out.getWidth(), out.getHeight(), null);
+                g.dispose();
+            }
+            return out;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static BufferedImage face(Images images, ModelResolver.CubeFaces cube, String face) {
@@ -232,6 +290,27 @@ public final class PackBuilder {
                     byLook.computeIfAbsent(look.key(), k -> new ArrayList<>()).add(state);
                 } catch (RuntimeException ignored) {
                 }
+            }
+        }
+
+        // 2b) portails des mods (donjons de guilde, portail de l'effroi...) : invisibles ou en particules côté PC,
+        //     la console ne verrait rien -> portail du Nether (violet, animé, sans collision)
+        for (Block block : blocks) {
+            ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
+            String path = key.getPath();
+            boolean portal = path.contains("portal") || (path.endsWith("_gate") && !path.contains("fence") && key.getNamespace().startsWith("citizen"));
+            if (!portal) continue;
+            for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+                int id = Block.BLOCK_STATE_REGISTRY.getId(state);
+                boolean alongZ = false;
+                for (Property<?> p : state.getProperties()) {
+                    String v = valueName(state, p);
+                    if ((p.getName().equals("axis") && v.equals("z")) || (p.getName().equals("facing") && (v.equals("east") || v.equals("west")))) {
+                        alongZ = true;
+                    }
+                }
+                overrides.put(id, Block.BLOCK_STATE_REGISTRY.getId(Blocks.NETHER_PORTAL.defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_AXIS, alongZ ? net.minecraft.core.Direction.Axis.Z : net.minecraft.core.Direction.Axis.X)));
             }
         }
 

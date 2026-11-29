@@ -194,6 +194,7 @@ public final class PacketFilter {
                 session.hiddenEntities.remove(id);
                 session.substitutedEntities.remove(id);
                 session.entityScales.remove(id);
+                session.dragonStyles.remove(id);
                 session.flippedYaw.remove(id);
                 java.util.UUID profile = session.fakePlayers.remove(id);
                 if (profile != null) profiles.add(profile);
@@ -225,6 +226,24 @@ public final class PacketFilter {
             return packet;
         }
         if (packet instanceof ClientboundSetEntityDataPacket data) {
+            Integer style = session.dragonStyles.get(data.id());
+            if (style != null) {
+                // type et couleur du dragon codés dans des indicateurs que la console sait lire
+                List<SynchedEntityData.DataValue<?>> styled = new ArrayList<>();
+                boolean changed = false;
+                for (SynchedEntityData.DataValue<?> value : data.packedItems()) {
+                    if (value.id() == 0 && value.value() instanceof Byte b) {
+                        styled.add(dragonData(style, b, null).get(0));
+                        changed = true;
+                    } else if (value.id() == 6 && value.value() instanceof net.minecraft.world.entity.Pose pose) {
+                        styled.add(dragonData(style, (byte) 0, pose).get(1));
+                        changed = true;
+                    } else {
+                        styled.add(value);
+                    }
+                }
+                if (changed) data = new ClientboundSetEntityDataPacket(data.id(), styled);
+            }
             Integer maxId = session.substitutedEntities.get(data.id());
             List<SynchedEntityData.DataValue<?>> kept = new ArrayList<>();
             for (SynchedEntityData.DataValue<?> value : data.packedItems()) {
@@ -234,7 +253,7 @@ public final class PacketFilter {
                     kept.add(value);
                 }
             }
-            if (kept.size() == data.packedItems().size()) return packet;
+            if (kept.size() == data.packedItems().size()) return style != null ? data : packet;
             return kept.isEmpty() ? null : new ClientboundSetEntityDataPacket(data.id(), kept);
         }
         if (packet instanceof ClientboundUpdateMobEffectPacket effect) {
@@ -343,8 +362,17 @@ public final class PacketFilter {
             session.fakePlayers.put(add.getId(), add.getUUID());
             runReentrant(() -> listener.send(info));
         }
-        boolean flip = target == EntityType.ENDER_DRAGON;
+        boolean dragonModel = target == EntityType.ENDER_DRAGON && fr.citizen.bedrock.pack.PackBuilder.hasDragonModels();
+        // modèle du dragon de l'End vanilla : sa tête est à l'envers ; nos vrais modèles de dragons sont dans le bon sens
+        boolean flip = target == EntityType.ENDER_DRAGON && !dragonModel;
         if (flip) session.flippedYaw.add(add.getId());
+        if (dragonModel) {
+            int style = EntitySubstitutes.dragonStyle(entity);
+            session.dragonStyles.put(add.getId(), style);
+            int styledId = add.getId();
+            game.player.server.execute(() -> runReentrant(() -> listener.send(new ClientboundSetEntityDataPacket(styledId,
+                    dragonData(style, (byte) ((entity.isOnFire() ? 0x01 : 0) | (entity.isInvisible() ? 0x20 : 0)), entity.getPose())))));
+        }
         ClientboundAddEntityPacket replaced = new ClientboundAddEntityPacket(add.getId(), add.getUUID(), add.getX(), add.getY(), add.getZ(),
                 add.getXRot(), flip ? add.getYRot() + 180f : add.getYRot(), target, 0,
                 new net.minecraft.world.phys.Vec3(add.getXa(), add.getYa(), add.getZa()), flip ? add.getYHeadRot() + 180f : add.getYHeadRot());
@@ -364,6 +392,22 @@ public final class PacketFilter {
             game.player.server.execute(() -> runReentrant(() -> listener.send(label)));
         }
         return replaced;
+    }
+
+    /**
+     * Indicateurs d'un dragon (voir DragonPack) : accroupi / sprint = type, plané / nage = couleur.
+     * On garde « en feu » et « invisible » du vrai dragon.
+     */
+    private static List<SynchedEntityData.DataValue<?>> dragonData(int style, byte original, @Nullable net.minecraft.world.entity.Pose pose) {
+        int type = style >> 2, color = style & 3;
+        byte flags = (byte) (original & (0x01 | 0x20));
+        if ((type & 1) != 0) flags |= 0x02;
+        if ((type & 2) != 0) flags |= 0x08;
+        if ((color & 1) != 0) flags |= (byte) 0x80;
+        net.minecraft.world.entity.Pose p = (color & 2) != 0 ? net.minecraft.world.entity.Pose.SWIMMING
+                : (pose == null || pose == net.minecraft.world.entity.Pose.SWIMMING ? net.minecraft.world.entity.Pose.STANDING : pose);
+        return List.of(new SynchedEntityData.DataValue<>(0, net.minecraft.network.syncher.EntityDataSerializers.BYTE, flags),
+                new SynchedEntityData.DataValue<>(6, net.minecraft.network.syncher.EntityDataSerializers.POSE, p));
     }
 
     /** Attribut de taille seul, pour agrandir / réduire une créature chez la console. */

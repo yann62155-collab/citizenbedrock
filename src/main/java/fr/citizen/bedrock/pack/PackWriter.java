@@ -32,7 +32,11 @@ public final class PackWriter {
 
     /** Un objet moddé affiché avec sa vraie icône. */
     public record ItemEntry(String javaBase, int cmd, String bedrockId, String name, int maxStack, int baseMaxStack,
-                            boolean handheld, BufferedImage icon) {
+                            boolean handheld, BufferedImage icon, String armorSlot, BufferedImage armorTexture) {
+        public ItemEntry(String javaBase, int cmd, String bedrockId, String name, int maxStack, int baseMaxStack,
+                         boolean handheld, BufferedImage icon) {
+            this(javaBase, cmd, bedrockId, name, maxStack, baseMaxStack, handheld, icon, null, null);
+        }
     }
 
     /** Apparence d'un bloc plein moddé. */
@@ -56,6 +60,15 @@ public final class PackWriter {
 
     public PackWriter(Images images) {
         this.images = images;
+    }
+
+    /** Fichier supplémentaire du pack (modèles de créatures, animations...). */
+    public void addFile(String path, byte[] content) {
+        files.put(path, content);
+    }
+
+    public void addJson(String path, JsonObject json) {
+        files.put(path, GSON.toJson(json).getBytes(StandardCharsets.UTF_8));
     }
 
     /**
@@ -96,6 +109,7 @@ public final class PackWriter {
                 def.add("components", components);
             }
             byBase.computeIfAbsent(e.javaBase(), k -> new JsonArray()).add(def);
+            if (e.armorSlot() != null && e.armorTexture() != null) armor(e);
         }
         files.put("textures/item_texture.json", GSON.toJson(itemTextures).getBytes(StandardCharsets.UTF_8));
         JsonObject itemMappings = new JsonObject();
@@ -175,6 +189,44 @@ public final class PackWriter {
         writeIfDifferent(mappingsDir.resolve("citizen_blocks.json"), blockJson);
         return new Result(changed, version, items.size(), overridesByBlock.values().stream().mapToInt(JsonObject::size).sum(),
                 terrainKeys.size(), hash);
+    }
+
+    /** Armure portée : « attachable » Bedrock avec la texture de l'armure du mod sur le modèle d'armure du joueur. */
+    private void armor(ItemEntry e) {
+        String key = e.bedrockId().substring(e.bedrockId().indexOf(':') + 1);
+        String texture = "textures/citizen/armor/" + key;
+        files.put(texture + ".png", Images.png(e.armorTexture()));
+        String layer = switch (e.armorSlot()) {
+            case "helmet" -> "helmet_layer_visible";
+            case "chestplate" -> "chest_layer_visible";
+            case "leggings" -> "leg_layer_visible";
+            default -> "boot_layer_visible";
+        };
+        JsonObject desc = new JsonObject();
+        desc.addProperty("identifier", e.bedrockId());
+        JsonObject materials = new JsonObject();
+        materials.addProperty("default", "armor");
+        materials.addProperty("enchanted", "armor_enchanted");
+        desc.add("materials", materials);
+        JsonObject textures = new JsonObject();
+        textures.addProperty("default", texture);
+        textures.addProperty("enchanted", "textures/misc/enchanted_actor_glint");
+        desc.add("textures", textures);
+        JsonObject geometry = new JsonObject();
+        geometry.addProperty("default", "geometry.player.armor." + e.armorSlot());
+        desc.add("geometry", geometry);
+        JsonObject scripts = new JsonObject();
+        scripts.addProperty("parent_setup", "variable." + layer + " = 0.0;");
+        desc.add("scripts", scripts);
+        JsonArray controllers = new JsonArray();
+        controllers.add("controller.render.armor");
+        desc.add("render_controllers", controllers);
+        JsonObject attachable = new JsonObject();
+        attachable.add("description", desc);
+        JsonObject root = new JsonObject();
+        root.addProperty("format_version", "1.10.0");
+        root.add("minecraft:attachable", attachable);
+        files.put("attachables/citizen/" + key + ".json", GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
     }
 
     private JsonObject blockComponents(BlockLook look) {
