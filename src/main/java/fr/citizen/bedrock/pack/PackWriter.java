@@ -304,25 +304,27 @@ public final class PackWriter {
         description.addProperty("visible_bounds_height", 2);
         description.add("visible_bounds_offset", array(0, 1, 0));
 
-        double[] from = look.shape().from();
-        double[] to = look.shape().to();
-        JsonObject cube = new JsonObject();
-        cube.add("origin", array(from[0] - 8, from[1], from[2] - 8));
-        cube.add("size", array(to[0] - from[0], to[1] - from[1], to[2] - from[2]));
-        JsonObject uv = new JsonObject();
-        uv.add("down", uvFace(from[0], 16 - to[2], to[0], 16 - from[2]));
-        uv.add("up", uvFace(from[0], from[2], to[0], to[2]));
-        uv.add("north", uvFace(16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1]));
-        uv.add("south", uvFace(from[0], 16 - to[1], to[0], 16 - from[1]));
-        uv.add("west", uvFace(from[2], 16 - to[1], to[2], 16 - from[1]));
-        uv.add("east", uvFace(16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1]));
-        cube.add("uv", uv);
+        JsonArray cubes = new JsonArray();
+        for (ModelResolver.Cuboid cuboid : look.shape().cuboids()) {
+            double[] from = cuboid.from();
+            double[] to = cuboid.to();
+            JsonObject cube = new JsonObject();
+            cube.add("origin", array(from[0] - 8, from[1], from[2] - 8));
+            cube.add("size", array(to[0] - from[0], to[1] - from[1], to[2] - from[2]));
+            JsonObject uv = new JsonObject();
+            uv.add("down", uvFace(from[0], 16 - to[2], to[0], 16 - from[2]));
+            uv.add("up", uvFace(from[0], from[2], to[0], to[2]));
+            uv.add("north", uvFace(16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1]));
+            uv.add("south", uvFace(from[0], 16 - to[1], to[0], 16 - from[1]));
+            uv.add("west", uvFace(from[2], 16 - to[1], to[2], 16 - from[1]));
+            uv.add("east", uvFace(16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1]));
+            cube.add("uv", uv);
+            cubes.add(cube);
+        }
 
         JsonObject bone = new JsonObject();
         bone.addProperty("name", "root");
         bone.add("pivot", array(0, 0, 0));
-        JsonArray cubes = new JsonArray();
-        cubes.add(cube);
         bone.add("cubes", cubes);
         JsonArray bones = new JsonArray();
         bones.add(bone);
