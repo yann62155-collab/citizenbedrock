@@ -55,7 +55,8 @@ public final class EntityModelCompatibilityAudit {
             int slash = relative.indexOf('/');
             String namespace = slash > 0 ? relative.substring(0, slash) : "unknown";
             String file = relative.substring(relative.lastIndexOf('/') + 1);
-            String key = (namespace + ":" + file).toLowerCase(Locale.ROOT);
+            String identifiers = geometryIdentifiers(source);
+            String key = (namespace + ":" + file + " " + identifiers).toLowerCase(Locale.ROOT);
             boolean mutant = key.contains("mutant") || namespace.contains("mutant");
             boolean animal = containsAny(key, "elephant", "mammoth", "giraffe", "hippo", "lion", "tiger",
                     "leopard", "panther", "bear", "bison", "buffalo", "beaver", "raccoon", "badger",
@@ -68,6 +69,7 @@ public final class EntityModelCompatibilityAudit {
             entry.addProperty("asset", path);
             entry.addProperty("namespace", namespace);
             entry.addProperty("file", file);
+            entry.addProperty("geometry_identifiers", identifiers);
             entry.addProperty("mutant_candidate", mutant);
             String stem = file.toLowerCase(Locale.ROOT).replace(".geo.json", "").replace(".json", "");
             List<String> matchedAnimations = matchingAssets(animationPaths, namespace, stem);
@@ -103,6 +105,22 @@ public final class EntityModelCompatibilityAudit {
         Files.createDirectories(output.getParent());
         Files.writeString(output, GSON.toJson(report), StandardCharsets.UTF_8);
         return new Summary(geometries.size(), animations, mutants, animals);
+    }
+
+    private static String geometryIdentifiers(JsonObject source) {
+        StringBuilder ids = new StringBuilder();
+        if (!source.has("minecraft:geometry") || !source.get("minecraft:geometry").isJsonArray()) return "";
+        for (var element : source.getAsJsonArray("minecraft:geometry")) {
+            if (!element.isJsonObject()) continue;
+            JsonObject geometry = element.getAsJsonObject();
+            if (!geometry.has("description") || !geometry.get("description").isJsonObject()) continue;
+            JsonObject description = geometry.getAsJsonObject("description");
+            if (description.has("identifier")) {
+                if (!ids.isEmpty()) ids.append(' ');
+                ids.append(description.get("identifier").getAsString());
+            }
+        }
+        return ids.toString();
     }
 
     private static List<String> matchingAssets(List<String> candidates, String namespace, String token) {
