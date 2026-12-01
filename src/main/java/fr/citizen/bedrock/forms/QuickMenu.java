@@ -23,6 +23,9 @@ public final class QuickMenu {
     private record Entry(String label, String icon, Runnable action) {
     }
 
+    private record Category(String label, String icon, List<Entry> entries) {
+    }
+
     private QuickMenu() {
     }
 
@@ -47,39 +50,66 @@ public final class QuickMenu {
 
     public static void open(ServerPlayer player) {
         if (!BedrockPlayers.isBedrock(player)) return;
-        List<Entry> entries = new ArrayList<>();
         ModList mods = ModList.get();
-        if (player.getVehicle() != null) entries.add(new Entry("Descendre de ta monture\n§8" + player.getVehicle().getName().getString(),
-                "textures/items/saddle", () -> fr.citizen.bedrock.ConsoleMounts.dismount(player)));
-        if (mods.isLoaded("citizeneconomy")) {
-            entries.add(new Entry("Banque & monnaie", "textures/items/gold_ingot", () -> run(player, "ceconomy bank")));
-            entries.add(new Entry("Mes entreprises", "textures/items/chest", () -> run(player, "ceconomy company")));
-            entries.add(new Entry("Créer une entreprise", "textures/items/book_writable", () -> run(player, "ceconomy create")));
-            entries.add(new Entry("Annonces du royaume", "textures/items/paper", () -> run(player, "ceconomy announcements")));
-            entries.add(new Entry("Panneau de mon entreprise", "textures/items/book_writable", () -> run(player, "ceconomy web")));
-        }
-        if (mods.isLoaded("citizenmedical")) entries.add(new Entry("Mon état de santé", "textures/items/paper", () -> run(player, "medical")));
-        if (mods.isLoaded("citizenquetes")) entries.add(new Entry("Mes quêtes\n§8consulter ou abandonner", "textures/items/book_writable", () -> run(player, "quete")));
-        if (mods.isLoaded("citizenvote")) {
-            entries.add(new Entry("Voter pour Citizen", "textures/items/emerald", () -> run(player, "vote")));
-            entries.add(new Entry("Classement des votes", "textures/items/paper", () -> run(player, "vote top")));
-            entries.add(new Entry("Mes votes", "textures/items/paper", () -> run(player, "vote stats")));
-        }
-        if (mods.isLoaded("citizenmancie")) entries.add(new Entry("Grimoire\n§8lancer un sort", "textures/items/book_enchanted", () -> CitizenExtrasBridge.openSpells(player)));
-        if (mods.isLoaded("citizenfactions")) entries.add(new Entry("Faction\n§8(/factions)", "textures/items/banner_pattern", () -> run(player, "factions")));
-        if (mods.isLoaded("citizenguilds")) entries.add(new Entry("Guilde\n§8membres, banque, donjons", "textures/items/iron_sword", () -> CitizenExtrasBridge.openGuild(player)));
-        if (mods.isLoaded("iceandfire")) entries.add(new Entry("Bestiaire\n§8dragons et créatures", "textures/items/book_normal", () -> BestiaryBridge.openFromInventory(player)));
-        if (mods.isLoaded("hiboupostal")) entries.add(new Entry("Envoyer une lettre\n§8volière du hibou", "textures/items/feather", () -> CitizenModsBridge.openOwlery(player)));
-        if (mods.isLoaded("citizencraft")) entries.add(new Entry("Livre des recettes\n§8(/craft)", "textures/blocks/crafting_table_front", () -> CraftBook.open(player)));
-        entries.add(new Entry("Relire le chat\n§8(/historique)", "textures/items/paper", () -> run(player, "historique")));
-        if (mods.isLoaded("citizenvoice")) entries.add(new Entry("Chat vocal\n§8lien pour ton téléphone", "textures/items/villagebell", () -> run(player, "voix")));
-        if (WebServer.running()) entries.add(new Entry("Cinématiques\n§8regarder sur ton téléphone", "textures/items/painting", () ->
-                player.sendSystemMessage(Component.literal("§6[Cinématiques] §eOuvre sur ton téléphone : §fhttp://" + WebServer.address()))));
-        entries.add(new Entry("§8Aide console", "textures/items/compass_item", () -> help(player)));
+        List<Category> categories = new ArrayList<>();
 
-        BedrockForms.Simple form = BedrockForms.simple("Cahier Citizen", "§7Ton registre personnel : choisis une rubrique pour accéder aux services du royaume.");
-        for (Entry e : entries) form.button(e.label(), e.icon());
-        form.onClick(i -> entries.get(i).action().run()).send(player);
+        List<Entry> services = new ArrayList<>();
+        if (mods.isLoaded("citizeneconomy")) {
+            services.add(new Entry("Banque & monnaie", "textures/items/gold_ingot", () -> run(player, "ceconomy bank")));
+            services.add(new Entry("Mes entreprises", "textures/items/chest", () -> run(player, "ceconomy company")));
+            services.add(new Entry("Créer une entreprise", "textures/items/book_writable", () -> run(player, "ceconomy create")));
+            services.add(new Entry("Annonces du royaume", "textures/items/paper", () -> run(player, "ceconomy announcements")));
+            services.add(new Entry("Panneau de mon entreprise", "textures/items/book_writable", () -> run(player, "ceconomy web")));
+        }
+        if (!services.isEmpty()) categories.add(new Category("Économie & entreprises", "textures/items/gold_ingot", services));
+
+        List<Entry> adventure = new ArrayList<>();
+        if (mods.isLoaded("citizenquetes")) adventure.add(new Entry("Mes quêtes", "textures/items/book_writable", () -> run(player, "quete")));
+        if (mods.isLoaded("citizenfactions")) adventure.add(new Entry("Ma faction", "textures/items/banner_pattern", () -> run(player, "factions")));
+        if (mods.isLoaded("citizenguilds")) adventure.add(new Entry("Ma guilde", "textures/items/iron_sword", () -> CitizenExtrasBridge.openGuild(player)));
+        if (mods.isLoaded("citizenmancie")) adventure.add(new Entry("Grimoire des sorts", "textures/items/book_enchanted", () -> CitizenExtrasBridge.openSpells(player)));
+        if (mods.isLoaded("iceandfire")) adventure.add(new Entry("Bestiaire", "textures/items/book_normal", () -> BestiaryBridge.openFromInventory(player)));
+        if (mods.isLoaded("citizenmedical")) adventure.add(new Entry("Mon état de santé", "textures/items/paper", () -> run(player, "medical")));
+        if (!adventure.isEmpty()) categories.add(new Category("Aventure & personnage", "textures/items/iron_sword", adventure));
+
+        List<Entry> community = new ArrayList<>();
+        if (mods.isLoaded("hiboupostal")) community.add(new Entry("Envoyer une lettre", "textures/items/feather", () -> CitizenModsBridge.openOwlery(player)));
+        if (mods.isLoaded("citizenvote")) {
+            community.add(new Entry("Voter pour Citizen", "textures/items/emerald", () -> run(player, "vote")));
+            community.add(new Entry("Classement des votes", "textures/items/paper", () -> run(player, "vote top")));
+            community.add(new Entry("Mes votes", "textures/items/paper", () -> run(player, "vote stats")));
+        }
+        community.add(new Entry("Relire le chat", "textures/items/paper", () -> run(player, "historique")));
+        if (mods.isLoaded("citizenvoice")) community.add(new Entry("Chat vocal", "textures/items/villagebell", () -> run(player, "voix")));
+        if (WebServer.running()) community.add(new Entry("Cinématiques", "textures/items/painting", () ->
+                player.sendSystemMessage(Component.literal("§6[Cinématiques] §eOuvre sur ton téléphone : §fhttp://" + WebServer.address()))));
+        if (player.getVehicle() != null) community.add(0, new Entry("Descendre de ta monture", "textures/items/saddle",
+                () -> fr.citizen.bedrock.ConsoleMounts.dismount(player)));
+        if (!community.isEmpty()) categories.add(new Category("Courrier & communauté", "textures/items/feather", community));
+
+        List<Entry> tools = new ArrayList<>();
+        if (mods.isLoaded("citizencraft")) tools.add(new Entry("Livre des recettes", "textures/blocks/crafting_table_front", () -> CraftBook.open(player)));
+        tools.add(new Entry("Aide console", "textures/items/compass_item", () -> help(player)));
+        categories.add(new Category("Guides & outils", "textures/items/compass_item", tools));
+
+        BedrockForms.Simple form = BedrockForms.simple("Cahier Citizen",
+                "§7Ton registre personnel. Choisis une rubrique pour retrouver les services du royaume.");
+        for (Category category : categories) {
+            form.button(category.label() + "\\n§8" + category.entries().size() + " service(s)", category.icon());
+        }
+        form.onClick(i -> {
+            if (i >= 0 && i < categories.size()) openCategory(player, categories.get(i));
+        }).send(player);
+    }
+
+    private static void openCategory(ServerPlayer player, Category category) {
+        BedrockForms.Simple form = BedrockForms.simple(category.label(), "§7Sélectionne le service souhaité.");
+        for (Entry entry : category.entries()) form.button(entry.label(), entry.icon());
+        form.button("§8« Retour au Cahier Citizen");
+        form.onClick(i -> {
+            if (i >= 0 && i < category.entries().size()) category.entries().get(i).action().run();
+            else open(player);
+        }).send(player);
     }
 
     private static void run(ServerPlayer player, String command) {
