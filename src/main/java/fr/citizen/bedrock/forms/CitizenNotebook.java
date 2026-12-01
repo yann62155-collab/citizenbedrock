@@ -24,10 +24,20 @@ public final class CitizenNotebook {
     public static void ensure(ServerPlayer player) {
         if (!BedrockPlayers.isBedrock(player)) return;
         var inventory = player.getInventory();
+        boolean found = false;
         for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (isNotebook(inventory.getItem(i))) return;
+            ItemStack existing = inventory.getItem(i);
+            if (!isNotebook(existing)) continue;
+            if (!found) {
+                if (existing.getCount() > 1) existing.setCount(1);
+                found = true;
+            } else {
+                inventory.setItem(i, ItemStack.EMPTY);
+            }
         }
+        if (found) return;
         ItemStack book = new ItemStack(Items.BOOK);
+        book.set(DataComponents.MAX_STACK_SIZE, 1);
         book.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Cahier Citizen").withStyle(net.minecraft.ChatFormatting.GOLD));
         CompoundTag tag = new CompoundTag();
         tag.putBoolean(MARKER, true);
