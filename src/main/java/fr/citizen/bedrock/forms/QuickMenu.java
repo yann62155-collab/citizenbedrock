@@ -52,7 +52,14 @@ public final class QuickMenu {
         if (player.getVehicle() != null) entries.add(new Entry("Descendre de ta monture\n§8" + player.getVehicle().getName().getString(),
                 "textures/items/saddle", () -> fr.citizen.bedrock.ConsoleMounts.dismount(player)));
         if (mods.isLoaded("citizenhub")) entries.add(new Entry("Registre du Royaume\n§8toutes les fonctions (/citizen)", "textures/items/book_writable", () -> run(player, "citizen")));
-        if (mods.isLoaded("citizeneconomy")) entries.add(new Entry("Banque & factures\n§8économie (/ceconomy)", "textures/items/gold_ingot", () -> run(player, "ceconomy")));
+        if (mods.isLoaded("citizeneconomy")) {
+            entries.add(new Entry("Banque & monnaie", "textures/items/gold_ingot", () -> run(player, "ceconomy bank")));
+            entries.add(new Entry("Mes entreprises", "textures/items/chest", () -> run(player, "ceconomy company")));
+            entries.add(new Entry("Créer une entreprise", "textures/items/writable_book", () -> run(player, "ceconomy create")));
+            entries.add(new Entry("Annonces du royaume", "textures/items/paper", () -> run(player, "ceconomy announcements")));
+            entries.add(new Entry("Panneau de mon entreprise", "textures/items/book_writable", () -> run(player, "ceconomy web")));
+        }
+        if (mods.isLoaded("citizenmedical")) entries.add(new Entry("Mon état de santé", "textures/items/paper", () -> run(player, "medical")));
         if (mods.isLoaded("citizenquetes")) entries.add(new Entry("Mes quêtes\n§8consulter ou abandonner", "textures/items/book_writable", () -> run(player, "quete")));
         if (mods.isLoaded("citizenmancie")) entries.add(new Entry("Grimoire\n§8lancer un sort", "textures/items/book_enchanted", () -> CitizenExtrasBridge.openSpells(player)));
         if (mods.isLoaded("citizenfactions")) entries.add(new Entry("Faction\n§8(/factions)", "textures/items/banner_pattern", () -> run(player, "factions")));
