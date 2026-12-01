@@ -169,6 +169,7 @@ public final class ModelResolverSelfTest {
                         "fog_color": 12638463,
                         "water_fog_color": 329011,
                         "water_color": 4159204,
+                        "particle": {"options": {"type": "minecraft:white_ash"}, "probability": 0.1},
                         "grass_color": 6200000,
                         "foliage_color": 5000000,
                         "mood_sound": {"sound": "minecraft:ambient.cave"}
@@ -186,6 +187,9 @@ public final class ModelResolverSelfTest {
             require(geyserBiome.getAsJsonObject("geyser").get("bedrock_identifier").getAsString()
                             .startsWith("citizenbedrock:biome_"),
                     "custom Bedrock biome identifiers should be namespaced and deterministic");
+            require("white_ash".equals(geyserBiome.getAsJsonObject("geyser")
+                            .getAsJsonObject("precipitation").get("type").getAsString()),
+                    "known Java white ash ambience should map to Bedrock white ash precipitation");
             JsonObject vanillaOverride = BiomeCompatibilityAudit.toGeyserMapping("minecraft:forest", javaBiome);
             require(!vanillaOverride.getAsJsonObject("geyser").get("bedrock_identifier").getAsString().equals("minecraft:forest"),
                     "modded overrides of vanilla Java biome IDs must use a safe custom Bedrock identifier");
