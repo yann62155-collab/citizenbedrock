@@ -144,7 +144,7 @@ public final class ModelResolverSelfTest {
                 require(zip.getEntry("sounds/test/horn.ogg") != null, "sound file must be included in the Bedrock pack");
                 var definition = zip.getInputStream(zip.getEntry("sounds/sound_definitions.json")).readAllBytes();
                 String json = new String(definition, StandardCharsets.UTF_8);
-                require(json.contains("\\"category\\": \\"neutral\\""),
+                require(json.contains("\"category\": \"neutral\""),
                         "one-shot custom sounds should not be assigned to the music category");
             }
             System.out.println("CitizenBedrock ModelResolverSelfTest: OK");
