@@ -12,8 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -53,6 +51,8 @@ public final class WorldCompatibilityAudit {
         entries.put("processor_lists", new TreeSet<>());
         entries.put("template_pools", new TreeSet<>());
         Map<String, Integer> filesByNamespace = new TreeMap<>();
+        Map<String, JsonObject> dimensionDefinitions = new TreeMap<>();
+        Map<String, JsonObject> dimensionTypeDefinitions = new TreeMap<>();
 
         for (IModFileInfo info : ModList.get().getModFiles()) {
             try {
@@ -68,8 +68,23 @@ public final class WorldCompatibilityAudit {
                         filesByNamespace.merge(namespace, 1, Integer::sum);
                         String id = namespace + ":" + path.substring(0, path.length() - (path.endsWith(".json") ? 5 : 0));
                         if (!path.endsWith(".json")) return;
-                        if (path.startsWith("dimension/")) entries.get("dimensions").add(id);
-                        else if (path.startsWith("dimension_type/")) entries.get("dimension_types").add(id);
+                        if (path.startsWith("dimension/")) {
+                            entries.get("dimensions").add(id);
+                            try {
+                                JsonObject definition = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), JsonObject.class);
+                                if (definition != null) dimensionDefinitions.put(id, definition);
+                            } catch (Exception ignoredJson) {
+                                // Keep the ID in the inventory even if its JSON cannot be parsed.
+                            }
+                        } else if (path.startsWith("dimension_type/")) {
+                            entries.get("dimension_types").add(id);
+                            try {
+                                JsonObject definition = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), JsonObject.class);
+                                if (definition != null) dimensionTypeDefinitions.put(id, definition);
+                            } catch (Exception ignoredJson) {
+                                // Keep the ID in the inventory even if its JSON cannot be parsed.
+                            }
+                        }
                         else if (path.startsWith("worldgen/biome/")) entries.get("biomes").add(id);
                         else if (path.startsWith("worldgen/structure/")) entries.get("structures").add(id);
                         else if (path.startsWith("worldgen/configured_feature/")) entries.get("configured_features").add(id);
@@ -99,6 +114,61 @@ public final class WorldCompatibilityAudit {
         }
         report.add("counts", counts);
         report.add("resources", resources);
+
+        JsonArray dimensionDetails = new JsonArray();
+        for (Map.Entry<String, JsonObject> entry : dimensionDefinitions.entrySet()) {
+            JsonObject definition = entry.getValue();
+            JsonObject detail = new JsonObject();
+            detail.addProperty("id", entry.getKey());
+            String type = definition.has("type") ? definition.get("type").getAsString() : "unknown";
+            detail.addProperty("type", type);
+            JsonObject generator = definition.has("generator") && definition.get("generator").isJsonObject()
+                    ? definition.getAsJsonObject("generator") : new JsonObject();
+            detail.addProperty("generator", generator.has("type") ? generator.get("type").getAsString() : "unknown");
+            JsonObject biomeSource = generator.has("biome_source") && generator.get("biome_source").isJsonObject()
+                    ? generator.getAsJsonObject("biome_source") : new JsonObject();
+            if (biomeSource.has("type")) detail.addProperty("biome_source", biomeSource.get("type").getAsString());
+            JsonObject typeDefinition = dimensionTypeDefinitions.get(type);
+            if (typeDefinition != null) {
+                if (typeDefinition.has("min_y")) detail.addProperty("min_y", typeDefinition.get("min_y").getAsInt());
+                if (typeDefinition.has("height")) detail.addProperty("height", typeDefinition.get("height").getAsInt());
+                if (typeDefinition.has("min_y") && typeDefinition.has("height")) {
+                    int minY = typeDefinition.get("min_y").getAsInt();
+                    int height = typeDefinition.get("height").getAsInt();
+                    detail.addProperty("bedrock_height_constraints_valid", minY % 16 == 0 && height % 16 == 0);
+                }
+            }
+            String skybox = "overworld";
+            if ("minecraft:the_nether".equals(type)) skybox = "nether";
+            else if ("minecraft:the_end".equals(type)) skybox = "end";
+            else if (typeDefinition != null && typeDefinition.has("effects")) {
+                String effects = typeDefinition.get("effects").getAsString();
+                if ("minecraft:the_nether".equals(effects)) skybox = "nether";
+                else if ("minecraft:the_end".equals(effects)) skybox = "end";
+            }
+            detail.addProperty("geyser_bedrock_dimension_fallback", skybox);
+            detail.addProperty("world_generation_converted", false);
+            dimensionDetails.add(detail);
+        }
+        report.add("dimension_details", dimensionDetails);
+
+        JsonArray dimensionTypeDetails = new JsonArray();
+        for (Map.Entry<String, JsonObject> entry : dimensionTypeDefinitions.entrySet()) {
+            JsonObject source = entry.getValue();
+            JsonObject detail = new JsonObject();
+            detail.addProperty("id", entry.getKey());
+            for (String key : new String[]{"min_y", "height", "logical_height", "effects", "ultrawarm", "natural", "has_skylight", "has_ceiling"}) {
+                if (source.has(key)) detail.add(key, source.get(key));
+            }
+            if (source.has("min_y") && source.has("height")) {
+                int minY = source.get("min_y").getAsInt();
+                int height = source.get("height").getAsInt();
+                detail.addProperty("geyser_height_constraints_valid", minY % 16 == 0 && height % 16 == 0);
+            }
+            dimensionTypeDetails.add(detail);
+        }
+        report.add("dimension_type_details", dimensionTypeDetails);
+
         JsonObject namespaces = new JsonObject();
         filesByNamespace.forEach(namespaces::addProperty);
         report.add("data_files_by_namespace", namespaces);
