@@ -59,7 +59,6 @@ public final class QuickMenu {
             services.add(new Entry("Mes entreprises", "textures/items/chest", () -> run(player, "ceconomy company")));
             services.add(new Entry("Créer une entreprise", "textures/items/book_writable", () -> run(player, "ceconomy create")));
             services.add(new Entry("Annonces du royaume", "textures/items/paper", () -> run(player, "ceconomy announcements")));
-            services.add(new Entry("Panneau de mon entreprise", "textures/items/book_writable", () -> run(player, "ceconomy web")));
         }
         if (!services.isEmpty()) categories.add(new Category("Économie & entreprises", "textures/items/gold_ingot", services));
 
@@ -79,7 +78,6 @@ public final class QuickMenu {
             community.add(new Entry("Classement des votes", "textures/items/paper", () -> run(player, "vote top")));
             community.add(new Entry("Mes votes", "textures/items/paper", () -> run(player, "vote stats")));
         }
-        community.add(new Entry("Relire le chat", "textures/items/paper", () -> run(player, "historique")));
         if (mods.isLoaded("citizenvoice")) community.add(new Entry("Chat vocal", "textures/items/villagebell", () -> run(player, "voix")));
         if (WebServer.running()) community.add(new Entry("Cinématiques", "textures/items/painting", () ->
                 player.sendSystemMessage(Component.literal("§6[Cinématiques] §eOuvre sur ton téléphone : §fhttp://" + WebServer.address()))));
@@ -119,7 +117,7 @@ public final class QuickMenu {
     private static void help(ServerPlayer player) {
         BedrockForms.simple("Aide console", String.join("\n",
                 "§6Cahier Citizen :§r ouvre le cahier depuis ton inventaire.",
-                "§6Chat :§r croix directionnelle droite pour écrire, §f/historique§r pour relire.",
+                "§6Chat :§r croix directionnelle droite pour écrire.",
                 "§6PNJ :§r clic droit (ou un coup) pour leur parler.",
                 "§6Affiches :§r accroupi + clic droit pour choisir l'image.",
                 "§6Lettres :§r clic droit sur une lettre scellée pour la lire.",
