@@ -89,6 +89,35 @@ public final class ModelResolverSelfTest {
                 BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
                 ImageIO.write(image, "png", texturesPath(root, texture).toFile());
             }
+            Files.writeString(blockModels.resolve("two_cuboids.json"), """
+                    {
+                      "textures": { "particle": "test:block/slab_side" },
+                      "elements": [
+                        {
+                          "from": [0, 0, 0], "to": [16, 8, 16],
+                          "faces": {
+                            "down": {"texture": "test:block/slab_side"},
+                            "up": {"texture": "test:block/slab_side"},
+                            "north": {"texture": "test:block/slab_side"},
+                            "south": {"texture": "test:block/slab_side"},
+                            "east": {"texture": "test:block/slab_side"},
+                            "west": {"texture": "test:block/slab_side"}
+                          }
+                        },
+                        {
+                          "from": [0, 8, 8], "to": [16, 16, 16],
+                          "faces": {
+                            "down": {"texture": "test:block/slab_side"},
+                            "up": {"texture": "test:block/slab_side"},
+                            "north": {"texture": "test:block/slab_side"},
+                            "south": {"texture": "test:block/slab_side"},
+                            "east": {"texture": "test:block/slab_side"},
+                            "west": {"texture": "test:block/slab_side"}
+                          }
+                        }
+                      ]
+                    }
+                    """, StandardCharsets.UTF_8);
 
             BufferedImage animatedSheet = new BufferedImage(16, 32, BufferedImage.TYPE_INT_ARGB);
             ImageIO.write(animatedSheet, "png", textures.resolve("animated.png").toFile());
@@ -158,6 +187,9 @@ public final class ModelResolverSelfTest {
             require(halfSlab != null && !halfSlab.fullCube(), "vanilla slab parent should resolve to a partial block shape");
             require(halfSlab.from()[1] == 0 && halfSlab.to()[1] == 8,
                     "bottom slab geometry should occupy the lower half of the block");
+            ModelResolver.BlockShape twoCuboids = resolver.blockShape("test:block/two_cuboids");
+            require(twoCuboids != null && twoCuboids.cuboids().size() == 2,
+                    "multi-cuboid models with shared face textures should be preserved");
             PackWriter geometryWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
             PackWriter.BlockLook slabLook = new PackWriter.BlockLook(halfSlab, 0, 0, 0, 1.5f);
             Path geometryPack = root.resolve("out/geometry.mcpack");
