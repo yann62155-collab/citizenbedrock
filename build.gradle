@@ -13,6 +13,11 @@ repositories {
     mavenCentral()
 }
 
+dependencies {
+    // The standalone regression harness loads ModelResolver, which uses Gson from Minecraft.
+    testImplementation 'com.google.code.gson:gson:2.11.0'
+}
+
 neoForge {
     version = project.neo_version
 
