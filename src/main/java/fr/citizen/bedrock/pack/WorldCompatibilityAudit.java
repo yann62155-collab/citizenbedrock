@@ -28,10 +28,11 @@ public final class WorldCompatibilityAudit {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     public record Summary(int dimensions, int dimensionTypes, int biomes, int structures,
-                          int configuredFeatures, int placedFeatures, int otherWorldgen) {
+                          int structureTemplates, int configuredFeatures, int placedFeatures, int otherWorldgen) {
         public String compact() {
             return dimensions + " dimensions, " + biomes + " biomes, " + structures
-                    + " structures, " + (configuredFeatures + placedFeatures) + " features";
+                    + " structures, " + structureTemplates + " templates, "
+                    + (configuredFeatures + placedFeatures) + " features";
         }
     }
 
@@ -44,6 +45,7 @@ public final class WorldCompatibilityAudit {
         entries.put("dimension_types", new TreeSet<>());
         entries.put("biomes", new TreeSet<>());
         entries.put("structures", new TreeSet<>());
+        entries.put("structure_templates", new TreeSet<>());
         entries.put("configured_features", new TreeSet<>());
         entries.put("placed_features", new TreeSet<>());
         entries.put("noise_settings", new TreeSet<>());
@@ -66,7 +68,12 @@ public final class WorldCompatibilityAudit {
                         String namespace = parts[0];
                         String path = parts[1];
                         filesByNamespace.merge(namespace, 1, Integer::sum);
-                        String id = namespace + ":" + path.substring(0, path.length() - (path.endsWith(".json") ? 5 : 0));
+                        String id = namespace + ":" + path.substring(0, path.lastIndexOf('.') >= 0 ? path.lastIndexOf('.') : path.length());
+                        if ((path.startsWith("structure/") || path.startsWith("structures/"))
+                                && (path.endsWith(".nbt") || path.endsWith(".snbt"))) {
+                            entries.get("structure_templates").add(id);
+                            return;
+                        }
                         if (!path.endsWith(".json")) return;
                         if (path.startsWith("dimension/")) {
                             entries.get("dimensions").add(id);
@@ -102,8 +109,12 @@ public final class WorldCompatibilityAudit {
 
         JsonObject report = new JsonObject();
         report.addProperty("generated_at_utc", Instant.now().toString());
-        report.addProperty("scope", "Datapack JSON resources found inside loaded mod files");
-        report.addProperty("status", "INVENTORY_ONLY_NOT_FULL_BEDROCK_COMPATIBILITY");
+        report.addProperty("scope", "Worldgen JSON definitions and NBT structure templates found inside loaded mod files");
+        report.addProperty("status", "JAVA_SERVER_GENERATION_INVENTORIED_BEDROCK_CHUNK_TRANSLATION_REQUIRED");
+        report.addProperty("generation_architecture", "The Java server performs biome, feature, structure and dimension generation. Bedrock clients receive translated chunks through Geyser; the Bedrock resource pack does not generate a second world.");
+        report.addProperty("java_server_generates_structures", true);
+        report.addProperty("bedrock_client_generates_structures", false);
+        report.addProperty("structure_templates_converted_to_mcstructure", false);
         JsonObject counts = new JsonObject();
         JsonObject resources = new JsonObject();
         for (Map.Entry<String, TreeSet<String>> entry : entries.entrySet()) {
@@ -189,8 +200,9 @@ public final class WorldCompatibilityAudit {
         report.add("data_files_by_namespace", namespaces);
 
         JsonArray limitations = new JsonArray();
-        limitations.add("Ce rapport inventorie les définitions Java ; il ne convertit pas leur génération de monde en format Bedrock.");
-        limitations.add("Les biomes personnalisés, noise settings, density functions, structures et dimensions doivent être adaptés et testés séparément.");
+        limitations.add("La génération du monde reste exécutée par le serveur Java : les clients Bedrock reçoivent les chunks générés via Geyser. Une conversion des fichiers NBT en .mcstructure côté client n'est donc pas nécessaire pour voir les constructions générées.");
+        limitations.add("La compatibilité visuelle dépend de la traduction Geyser des blocs et entités présents dans les chunks. Les identifiants sans équivalent Bedrock peuvent être remplacés ou mal rendus.");
+        limitations.add("Les biomes personnalisés, dimensions, effets de ciel et éléments de génération propres aux mods doivent être validés en jeu via un client Bedrock.");
         limitations.add("Les modèles de rendu, shaders, entités et comportements Java ne sont pas exécutés par un pack de ressources Bedrock.");
         report.add("known_limitations", limitations);
 
@@ -199,7 +211,7 @@ public final class WorldCompatibilityAudit {
         Files.writeString(output, GSON.toJson(report), StandardCharsets.UTF_8);
 
         return new Summary(entries.get("dimensions").size(), entries.get("dimension_types").size(),
-                entries.get("biomes").size(), entries.get("structures").size(),
+                entries.get("biomes").size(), entries.get("structures").size(), entries.get("structure_templates").size(),
                 entries.get("configured_features").size(), entries.get("placed_features").size(),
                 entries.get("noise_settings").size() + entries.get("density_functions").size()
                         + entries.get("processor_lists").size() + entries.get("template_pools").size());
