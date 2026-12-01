@@ -196,7 +196,7 @@ public final class ModelResolverSelfTest {
 
             Path biomeMappingFile = root.resolve("pack/geyser-custom-biomes.json");
             Files.createDirectories(biomeMappingFile.getParent());
-            Files.writeString(biomeMappingFile, "{\\\"format_version\\\":1,\\\"biomes\\\":{}}", StandardCharsets.UTF_8);
+            Files.writeString(biomeMappingFile, "{\"format_version\":1,\"biomes\":{}}", StandardCharsets.UTF_8);
             Path geyserConfig = root.resolve("geyser");
             require(BiomeCompatibilityAudit.installGeyserMappings(root, geyserConfig),
                     "generated custom biome mappings should be installed into Geyser config");
