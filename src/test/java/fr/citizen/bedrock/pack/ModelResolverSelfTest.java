@@ -194,6 +194,15 @@ public final class ModelResolverSelfTest {
             require(!vanillaOverride.getAsJsonObject("geyser").get("bedrock_identifier").getAsString().equals("minecraft:forest"),
                     "modded overrides of vanilla Java biome IDs must use a safe custom Bedrock identifier");
 
+            Path biomeMappingFile = root.resolve("pack/geyser-custom-biomes.json");
+            Files.createDirectories(biomeMappingFile.getParent());
+            Files.writeString(biomeMappingFile, "{\\\"format_version\\\":1,\\\"biomes\\\":{}}", StandardCharsets.UTF_8);
+            Path geyserConfig = root.resolve("geyser");
+            require(BiomeCompatibilityAudit.installGeyserMappings(root, geyserConfig),
+                    "generated custom biome mappings should be installed into Geyser config");
+            require(Files.exists(geyserConfig.resolve("custom_mappings/citizenbedrock-biomes.json")),
+                    "Geyser custom biome mappings should be copied after the main item/block mapping writer");
+            
             ModelResolver resolver = new ModelResolver(AssetIndex.of(List.of(root)));
             ModelResolver.Variant multipart = resolver.variant("test:single",
                     Map.of("facing", "south", "powered", "true"));
