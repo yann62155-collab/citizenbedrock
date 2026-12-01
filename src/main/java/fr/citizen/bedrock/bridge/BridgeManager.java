@@ -8,6 +8,7 @@ import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -184,6 +185,19 @@ public final class BridgeManager {
         Path plugins = runtime.resolve("plugins");
         Path geyserFolder = plugins.resolve("Geyser");
         Files.createDirectories(geyserFolder);
+
+        // Extension caméra native Bedrock : embarquée dans le JAR CitizenBedrock.
+        Path extensions = geyserFolder.resolve("extensions");
+        Files.createDirectories(extensions);
+        Path cinematicExtension = extensions.resolve("citizen-cinematics-geyser.jar");
+        try (InputStream extension = BridgeManager.class.getResourceAsStream("/META-INF/citizenbedrock/citizen-cinematics-geyser.jar")) {
+            if (extension != null) {
+                Files.copy(extension, cinematicExtension, StandardCopyOption.REPLACE_EXISTING);
+                CitizenBedrock.LOGGER.info("[Citizen Bedrock] Extension caméra native Geyser installée.");
+            } else {
+                CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Extension caméra Geyser absente du JAR : compilation incomplète.");
+            }
+        }
 
         if (downloader == null) downloader = new Downloader(runtime);
         Path viaProxyJar = runtime.resolve("ViaProxy.jar");
