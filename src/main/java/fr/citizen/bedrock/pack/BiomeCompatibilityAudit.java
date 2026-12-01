@@ -49,7 +49,7 @@ public final class BiomeCompatibilityAudit {
                 if (data == null || !Files.isDirectory(data)) continue;
                 try (Stream<Path> walk = Files.walk(data)) {
                     for (Path file : walk.filter(Files::isRegularFile).toList()) {
-                        String relative = data.relativize(file).toString().replace('\\\\', '/');
+                        String relative = data.relativize(file).toString().replace('\\', '/');
                         String[] parts = relative.split("/", 2);
                         if (parts.length != 2 || !parts[1].startsWith("worldgen/biome/") || !parts[1].endsWith(".json")) continue;
 
