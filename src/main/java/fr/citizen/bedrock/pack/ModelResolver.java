@@ -121,6 +121,15 @@ public final class ModelResolver {
                 ElementRotation r = cube.rotation();
                 if (r != null && Math.abs(r.angle()) > 1.0e-6) {
                     double[] o = r.origin();
+                    if (r.rescale()) {
+                        double factor = 1.0 / Math.cos(Math.toRadians(Math.abs(r.angle())));
+                        switch (r.axis()) {
+                            case "x" -> { p[1] = o[1] + (p[1] - o[1]) * factor; p[2] = o[2] + (p[2] - o[2]) * factor; }
+                            case "y" -> { p[0] = o[0] + (p[0] - o[0]) * factor; p[2] = o[2] + (p[2] - o[2]) * factor; }
+                            case "z" -> { p[0] = o[0] + (p[0] - o[0]) * factor; p[1] = o[1] + (p[1] - o[1]) * factor; }
+                            default -> { }
+                        }
+                    }
                     double x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2];
                     double a = Math.toRadians(r.angle()), c = Math.cos(a), s = Math.sin(a);
                     switch (r.axis()) {
