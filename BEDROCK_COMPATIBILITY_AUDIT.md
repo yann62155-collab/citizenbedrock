@@ -42,7 +42,7 @@ Le scan des 116 JAR de `claude.zip` trouve les définitions de dimension suivant
 
 Mahou Tsukai fournit également un `dimension_type` personnalisé. Le Nether et l'End vanilla restent des dimensions de base du jeu, mais plusieurs mods changent leur contenu ou leur génération.
 
-Le scan des datapacks de l'archive trouve **209 biomes**, **161 structures**, **1 150 configured features**, **1 294 placed features**, **108 density functions**, **338 processor lists**, **1 209 template pools** et **1 noise setting**. Ces nombres sont un inventaire de fichiers JSON, pas un nombre de mondes déjà convertis.
+Le scan des datapacks de l'archive trouve **209 définitions `worldgen/biome`** (95 identifiants `terralith`, 35 redéfinitions d'identifiants `minecraft` fournies par Terralith, 71 `regions_unexplored`, 3 `netherex`, 2 `luminous_nether`, 1 `fishofthieves`, 1 `mahoutsukai` et 1 placeholder `terrablender`), **161 structures**, **1 150 configured features**, **1 294 placed features**, **108 density functions**, **338 processor lists**, **1 209 template pools** et **1 noise setting**. Ces nombres sont un inventaire de fichiers JSON, pas un nombre de mondes déjà convertis.
 
 Détails des dimensions observées :
 - `citizenguilds:dungeon` : générateur plat, couches bedrock/deepslate, type de dimension `minecraft:the_end`. Geyser doit donc présenter cette dimension avec le profil visuel de l'End, pas avec un ciel personnalisé du Rift.
@@ -95,6 +95,27 @@ Ces nombres décrivent les fichiers présents dans les JAR, pas le nombre de res
 
 Analyse des définitions audio Java de l'archive : 602 événements déclarés, 1 157 variantes OGG directement référencées et 241 références sans fichier OGG correspondant. Le convertisseur Bedrock ajouté traite les variantes OGG simples ; les références d'événements en chaîne et les formats non OGG restent à examiner séparément.
 
+## Biomes : inventaire détaillé et stratégie de compatibilité
+
+Le nouveau générateur `BiomeCompatibilityAudit` écrit `pack/biome-compatibility.json` à chaque génération du pack. Pour chaque définition trouvée dans `data/<namespace>/worldgen/biome/*.json`, il conserve l'identifiant Java, le climat (température/précipitations), les couleurs d'eau/herbe/feuillage/ciel/brouillard disponibles, les ambiances sonores et les particules. Il produit aussi une suggestion de profil visuel vanilla, avec niveau de confiance et justification. Ces suggestions sont diagnostiques : elles ne sont pas appliquées aux chunks.
+
+### Comportement réel du Geyser officiel vérifié
+
+Le code actuel de `BiomeTranslator` de Geyser utilise une correspondance pour les identifiants vanilla connus. Un identifiant de biome Java inconnu reçoit actuellement un repli selon la dimension :
+- Overworld : `minecraft:ocean` ;
+- dimension Nether-like : `minecraft:nether_wastes` ;
+- End : `minecraft:the_end`.
+
+Les 35 définitions `minecraft:*` de Terralith conservent donc leur correspondance vanilla, mais leurs couleurs personnalisées Java ne sont pas automatiquement transférées à Bedrock. Les identifiants `terralith:*`, `regions_unexplored:*`, `netherex:*`, `luminous_nether:*`, `fishofthieves:*` et `mahoutsukai:*` ne sont pas des identifiants vanilla connus de la table Geyser : ils utilisent le repli de la dimension.
+
+### Pourquoi le pack ne peut pas encore appliquer les couleurs des biomes moddés
+
+Geyser a proposé une API et un format de mappings pour déclarer des biomes Bedrock personnalisés (Pull Request Geyser #6658), avec un pack généré pour les couleurs et les effets. Cette Pull Request est fermée et non fusionnée dans le dépôt officiel vérifié. Je n'active donc pas cette fonctionnalité sur un Geyser standard et je n'envoie pas de nouveaux identifiants de biomes au client : une implémentation expérimentale antérieure a été signalée comme provoquant des déconnexions client.
+
+La stratégie actuelle est donc sûre : conserver la génération et les vrais biomes Java sur le serveur, inventorier les effets exacts, proposer des profils vanilla de substitution pour préparer l'adaptation, et ne déclarer aucun biome « converti » tant qu'une voie officiellement prise en charge n'est pas disponible et testée sur Bedrock.
+
+**À valider ensuite :** le Geyser et sa version réellement installés par Citizen, puis les biomes observés sur un client Bedrock. Le rapport automatique permet maintenant de savoir précisément quels biomes et quels effets doivent être traités au lieu de supposer que copier les textures suffit.
+
 ## Commandes joueur vérifiées dans les sources des mods
 
 Le pont Hibou Postal a été aligné sur le payload réel de la version source : `OpenOwlery.contacts` (et non `directory`). Les envois réutilisent les payloads `SendLetter` et `SendParcel` enregistrés par le mod. Le pont des guildes a également été aligné sur `GuildNetwork.Request` / `GuildNetwork.Snapshot` : les actions passent par le gestionnaire serveur du mod, les fiches membres utilisent les UUID (y compris hors ligne) et chaque action reçoit un nouvel état.
@@ -123,7 +144,7 @@ Les autres rubriques sont ajoutées uniquement après vérification de leur comm
 - PackWriter génère un `.mcpack` et les mappings Geyser d'objets/blocs.
 - Les icônes d'objets et les modèles de blocs simples sont convertis automatiquement.
 - Les textures de blocs animées verticales avec `.png.mcmeta` sont maintenant exportées en flipbooks Bedrock ; les durées variables sont représentées par répétition des frames.
-- Le bilan `pack/bedrock-build-report.json` compte les objets détectés/convertis, les états de blocs, les textures animées, les sons et les adaptations spéciales, tout en rappelant que le test client reste requis.
+- Le bilan `pack/bedrock-build-report.json` compte les objets détectés/convertis, les états de blocs, les textures animées, les sons, les adaptations spéciales et le nombre de définitions de biomes auditées.\n- `pack/biome-compatibility.json` détaille chaque biome Java et propose un profil vanilla indicatif ; aucune suggestion n'est présentée comme une conversion active.
 - Les tests de régression couvrent les conditions multipart `AND`/`OR`, la priorité des variantes les plus spécifiques, les durées d'animation et l'export des sons.
 - DragonPack contient une adaptation spécifique des modèles/animations de dragons Ice and Fire.
 - GatePack contient une adaptation du portail de donjon de CitizenGuilds.
