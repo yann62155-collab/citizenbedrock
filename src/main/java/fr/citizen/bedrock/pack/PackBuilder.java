@@ -262,6 +262,10 @@ public final class PackBuilder {
         report.addProperty("ice_and_fire_dragon_models", dragons);
         report.addProperty("citizen_guild_portal_model", gate);
         report.addProperty("java_biome_definitions_audited", biomeDefinitions);
+        report.addProperty("geyser_custom_biome_mappings_prepared", biomeDefinitions);
+        report.addProperty("geyser_custom_biome_mapping_file", "pack/geyser-custom-biomes.json");
+        report.addProperty("geyser_custom_biome_mapping_schema", "Geyser PR #6829 / format_version 1");
+        report.addProperty("geyser_custom_biome_mappings_active", false);
         report.addProperty("resource_pack_version", result.version());
         report.addProperty("resource_pack_sha256_prefix", result.hash());
 
@@ -304,7 +308,7 @@ public final class PackBuilder {
         JsonArray limitations = new JsonArray();
         limitations.add("Les blocs à un ou plusieurs cuboïdes sans rotation interne sont convertis lorsque les textures sont communes par face (dont dalles, tapis, plaques de pression, trappes et certains modèles composites). Les modèles multi-éléments avec textures différentes par cuboïde, multipart composites, éléments pivotés et rendus spéciaux restent à adapter.");
         limitations.add("Les textures des géométries partielles simples sont normalisées en 16x16 ; les textures des cubes classiques conservent leur résolution et leurs animations.");
-        limitations.add("Les biomes Java sont détaillés dans biome-compatibility.json ; les profils vanilla proposés sont indicatifs et ne sont pas appliqués par Geyser officiel.");
+        limitations.add("Les biomes Java sont détaillés dans biome-compatibility.json et un mapping Geyser expérimental est généré dans geyser-custom-biomes.json ; son activation exige une version de Geyser intégrant la PR #6829.");
         limitations.add("Les dimensions, structures et générateurs Java sont inventoriés séparément mais ne sont pas exécutés par Bedrock.");
         limitations.add("Les entités et animations Java ne sont pas toutes converties ; les adaptations spécifiques (dragons, portail) sont comptabilisées séparément.");
         limitations.add("Ce rapport confirme la génération du pack, pas son chargement réel sur Xbox, PlayStation, Switch ou mobile.");
