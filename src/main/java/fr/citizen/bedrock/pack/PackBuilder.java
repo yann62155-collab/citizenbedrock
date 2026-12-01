@@ -400,10 +400,10 @@ public final class PackBuilder {
                 try {
                     ModelResolver.Variant v = models.variant(id, properties(state));
                     if (v == null) continue;
-                    ModelResolver.CubeFaces faces = models.cube(v.model());
-                    if (faces == null) continue;
+                    ModelResolver.BlockShape shape = models.blockShape(v.model());
+                    if (shape == null) continue;
                     float hardness = state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-                    PackWriter.BlockLook look = new PackWriter.BlockLook(faces, v.x(), v.y(), state.getLightEmission(), hardness);
+                    PackWriter.BlockLook look = new PackWriter.BlockLook(shape, v.x(), v.y(), state.getLightEmission(), hardness);
                     looks.putIfAbsent(look.key(), look);
                     byLook.computeIfAbsent(look.key(), k -> new ArrayList<>()).add(state);
                 } catch (RuntimeException ignored) {
