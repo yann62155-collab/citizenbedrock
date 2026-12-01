@@ -12,11 +12,24 @@ import java.util.Set;
 public final class SoundPack {
     private SoundPack() {}
 
-    /** @return number of Java sound-event variants copied into the pack */
+    public record Result(int eventsWritten, int copiedVariants, int missingFiles,
+                         int skippedEventReferences, int malformedVariants) {
+    }
+
+    /** Compatibility wrapper retained for existing regression tests and callers. */
     public static int build(AssetIndex assets, PackWriter writer) {
+        return buildDetailed(assets, writer).copiedVariants();
+    }
+
+    /** Converts simple OGG variants and returns an explicit audit of unsupported references. */
+    public static Result buildDetailed(AssetIndex assets, PackWriter writer) {
         JsonObject definitions = new JsonObject();
         Set<String> copiedFiles = new HashSet<>();
         int copiedVariants = 0;
+        int missingFiles = 0;
+        int skippedEventReferences = 0;
+        int malformedVariants = 0;
+        int eventsWritten = 0;
         for (String indexPath : assets.paths()) {
             if (!indexPath.startsWith("assets/") || !indexPath.endsWith("/sounds.json")) continue;
             String namespace = indexPath.substring("assets/".length(), indexPath.length() - "/sounds.json".length());
@@ -30,10 +43,16 @@ public final class SoundPack {
                 for (JsonElement variant : javaEvent.getAsJsonArray("sounds")) {
                     String soundName;
                     JsonObject source = variant.isJsonObject() ? variant.getAsJsonObject() : null;
-                    if (source != null && source.has("type") && "event".equals(source.get("type").getAsString())) continue;
+                    if (source != null && source.has("type") && "event".equals(source.get("type").getAsString())) {
+                        skippedEventReferences++;
+                        continue;
+                    }
                     if (source != null && source.has("name")) soundName = source.get("name").getAsString();
                     else if (variant.isJsonPrimitive()) soundName = variant.getAsString();
-                    else continue;
+                    else {
+                        malformedVariants++;
+                        continue;
+                    }
                     String soundNamespace = namespace;
                     int colon = soundName.indexOf(':');
                     if (colon >= 0) {
@@ -44,6 +63,7 @@ public final class SoundPack {
                     String sourcePath = "assets/" + soundNamespace + "/sounds/" + soundName + ".ogg";
                     byte[] audio = assets.read(sourcePath);
                     if (audio == null) {
+                        missingFiles++;
                         continue;
                     }
                     String bedrockPath = "sounds/" + soundNamespace + "/" + soundName + ".ogg";
@@ -68,6 +88,7 @@ public final class SoundPack {
                     }
                     bedrockEvent.add("sounds", bedrockVariants);
                     definitions.add(namespace + ":" + event.getKey(), bedrockEvent);
+                    eventsWritten++;
                 }
             }
         }
@@ -77,6 +98,6 @@ public final class SoundPack {
             root.add("sound_definitions", definitions);
             writer.addJson("sounds/sound_definitions.json", root);
         }
-        return copiedVariants;
+        return new Result(eventsWritten, copiedVariants, missingFiles, skippedEventReferences, malformedVariants);
     }
 }
