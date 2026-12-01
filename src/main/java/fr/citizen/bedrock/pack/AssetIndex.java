@@ -44,6 +44,11 @@ public final class AssetIndex {
         return files.size();
     }
 
+    /** Resource paths in deterministic order (used by the sound-pack converter). */
+    public List<String> paths() {
+        return files.keySet().stream().sorted().toList();
+    }
+
     public boolean has(String path) {
         return files.containsKey(path);
     }
