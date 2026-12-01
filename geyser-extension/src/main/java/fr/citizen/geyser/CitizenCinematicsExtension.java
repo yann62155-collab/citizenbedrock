@@ -51,11 +51,11 @@ public final class CitizenCinematicsExtension implements Extension {
                     String line = reader.readLine();
                     if (line != null) handle(line);
                 } catch (Exception exception) {
-                    logger().warning("Rejected local cinematic command: " + exception.getMessage());
+                    logger().info("Rejected local cinematic command: " + exception.getMessage());
                 }
             }
         } catch (IOException exception) {
-            logger().severe("Could not start Citizen Cinematics IPC: " + exception.getMessage());
+            logger().info("Could not start Citizen Cinematics IPC: " + exception.getMessage());
             running = false;
         }
     }
