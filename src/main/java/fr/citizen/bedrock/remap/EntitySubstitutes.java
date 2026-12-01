@@ -94,8 +94,28 @@ public final class EntitySubstitutes {
      */
     @Nullable
     private static EntityType<?> specialCreature(Entity entity, ResourceLocation key) {
-        String path = key.getPath();
+        String path = key.getPath().toLowerCase(Locale.ROOT);
         String cls = entity.getClass().getName().toLowerCase(Locale.ROOT);
+
+        // Mutant Monsters : garder une silhouette vanilla reconnaissable plutôt qu'un zombie générique.
+        if (path.contains("mutant_creeper")) return EntityType.CREEPER;
+        if (path.contains("mutant_skeleton")) return EntityType.SKELETON;
+        if (path.contains("mutant_zombie")) return EntityType.ZOMBIE;
+        if (path.contains("mutant_enderman")) return EntityType.ENDERMAN;
+        if (path.contains("mutant_snow")) return EntityType.SNOW_GOLEM;
+
+        // Faune des mods : silhouettes les plus proches disponibles sans modèle Bedrock dédié.
+        if (path.contains("elephant") || path.contains("mammoth")) return EntityType.CAMEL;
+        if (path.contains("giraffe")) return EntityType.HORSE;
+        if (path.contains("hippo")) return EntityType.RAVAGER;
+        if (path.contains("lion") || path.contains("tiger") || path.contains("leopard")
+                || path.contains("panther") || path.contains("bear")) return EntityType.POLAR_BEAR;
+        if (path.contains("bison") || path.contains("buffalo") || path.contains("ox")) return EntityType.COW;
+        if (path.contains("beaver") || path.contains("raccoon") || path.contains("badger")) return EntityType.FOX;
+        if (path.contains("deer") || path.contains("antelope") || path.contains("gazelle")) return EntityType.GOAT;
+        if (path.contains("ostrich") || path.contains("emu")) return EntityType.STRIDER;
+        if (path.contains("flamingo") || path.contains("crane") || path.contains("stork")) return EntityType.CHICKEN;
+        if (path.contains("shark") || path.contains("whale") || path.contains("orca")) return EntityType.DOLPHIN;
         if (isDragon(entity)) return EntityType.ENDER_DRAGON;
         if (path.contains("hippogryph") || path.contains("amphithere") || path.contains("stymphalian")) return EntityType.PHANTOM;
         if (path.contains("hippocampus")) return EntityType.DOLPHIN;
