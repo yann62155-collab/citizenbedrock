@@ -1,5 +1,8 @@
 package fr.citizen.bedrock.pack;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.nio.charset.StandardCharsets;
@@ -155,6 +158,37 @@ public final class ModelResolverSelfTest {
                       }
                     }
                     """, StandardCharsets.UTF_8);
+
+            JsonObject javaBiome = JsonParser.parseString("""
+                    {
+                      "temperature": 0.8,
+                      "downfall": 0.9,
+                      "has_precipitation": true,
+                      "effects": {
+                        "sky_color": 7907327,
+                        "fog_color": 12638463,
+                        "water_fog_color": 329011,
+                        "water_color": 4159204,
+                        "grass_color": 6200000,
+                        "foliage_color": 5000000,
+                        "mood_sound": {"sound": "minecraft:ambient.cave"}
+                      }
+                    }
+                    """).getAsJsonObject();
+            JsonObject geyserBiome = BiomeCompatibilityAudit.toGeyserMapping("terralith:lavender_forest", javaBiome);
+            require(geyserBiome.has("effects") && geyserBiome.getAsJsonObject("effects").has("water_color"),
+                    "Geyser biome mapping should preserve water and foliage effect colors");
+            require(geyserBiome.has("attributes")
+                            && geyserBiome.getAsJsonObject("attributes").has("minecraft:visual/sky_color")
+                            && geyserBiome.getAsJsonObject("attributes").has("minecraft:visual/fog_color")
+                            && geyserBiome.getAsJsonObject("attributes").has("minecraft:visual/water_fog_color"),
+                    "1.21.1 biome sky and fog colors should be translated to Geyser visual attributes");
+            require(geyserBiome.getAsJsonObject("geyser").get("bedrock_identifier").getAsString()
+                            .startsWith("citizenbedrock:biome_"),
+                    "custom Bedrock biome identifiers should be namespaced and deterministic");
+            JsonObject vanillaOverride = BiomeCompatibilityAudit.toGeyserMapping("minecraft:forest", javaBiome);
+            require(!vanillaOverride.getAsJsonObject("geyser").get("bedrock_identifier").getAsString().equals("minecraft:forest"),
+                    "modded overrides of vanilla Java biome IDs must use a safe custom Bedrock identifier");
 
             ModelResolver resolver = new ModelResolver(AssetIndex.of(List.of(root)));
             ModelResolver.Variant multipart = resolver.variant("test:single",
