@@ -60,7 +60,7 @@ public final class WorldCompatibilityAudit {
                 if (data == null || !Files.isDirectory(data)) continue;
                 try (Stream<Path> walk = Files.walk(data)) {
                     walk.filter(Files::isRegularFile).forEach(file -> {
-                        String rel = data.relativize(file).toString().replace('\\\\', '/');
+                        String rel = data.relativize(file).toString().replace('\\', '/');
                         String[] parts = rel.split("/", 2);
                         if (parts.length != 2) return;
                         String namespace = parts[0];
