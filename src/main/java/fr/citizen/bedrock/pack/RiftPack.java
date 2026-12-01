@@ -105,33 +105,36 @@ public final class RiftPack {
         String tilt = name + "_tilt";
         String spin = name + "_spin";
         bones.add(bone(tilt, "root", 0, CENTER_Y, 0, vec(Math.toDegrees(tiltX), 0, Math.toDegrees(tiltZ))));
-        JsonObject ring = bone(spin, tilt, 0, CENTER_Y, 0, null);
-        JsonArray cubes = new JsonArray();
-        int segments = 72;
-        double length = (Math.PI * 2.0 * radius * 16.0 / segments) * 1.12;
+        bones.add(bone(spin, tilt, 0, CENTER_Y, 0, null));
+
+        // Bedrock cubes do not support independent cube rotations reliably.
+        // Each short rail segment therefore gets its own pivoted bone; the
+        // parent spin bone rotates the complete hoop continuously.
+        int segments = 96;
         double r = radius * 16.0;
+        double length = (Math.PI * 2.0 * r / segments) * 1.10;
         for (int i = 0; i < segments; i++) {
             double angle = Math.PI * 2.0 * i / segments;
-            JsonObject cube = new JsonObject();
-            cube.add("origin", vec(r - 0.48, CENTER_Y - 0.48, -length / 2.0));
-            cube.add("size", vec(0.96, 0.96, length));
-            cube.add("pivot", vec(0, CENTER_Y, 0));
-            cube.add("rotation", vec(0, Math.toDegrees(angle), 0));
-            cube.add("uv", vec(0, 0));
-            cubes.add(cube);
-
+            double x = Math.cos(angle) * r;
+            double z = Math.sin(angle) * r;
+            JsonObject segment = bone(name + "_segment_" + i, spin, x, CENTER_Y, z,
+                    vec(0, Math.toDegrees(angle), 0));
+            JsonArray cubes = new JsonArray();
+            JsonObject rail = new JsonObject();
+            rail.add("origin", vec(x - 0.48, CENTER_Y - 0.48, z - length / 2.0));
+            rail.add("size", vec(0.96, 0.96, length));
+            rail.add("uv", vec(0, 0));
+            cubes.add(rail);
             if (i % 12 == 0) {
                 JsonObject stud = new JsonObject();
-                stud.add("origin", vec(r - 0.85, CENTER_Y - 0.72, -0.75));
-                stud.add("size", vec(1.7, 1.44, 1.5));
-                stud.add("pivot", vec(0, CENTER_Y, 0));
-                stud.add("rotation", vec(0, Math.toDegrees(angle), 0));
+                stud.add("origin", vec(x - 0.78, CENTER_Y - 0.78, z - 0.78));
+                stud.add("size", vec(1.56, 1.56, 1.56));
                 stud.add("uv", vec(0, 0));
                 cubes.add(stud);
             }
+            segment.add("cubes", cubes);
+            bones.add(segment);
         }
-        ring.add("cubes", cubes);
-        bones.add(ring);
     }
 
     private static void addCore(JsonArray bones) {
