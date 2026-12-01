@@ -129,12 +129,27 @@ public final class WorldCompatibilityAudit {
                     ? generator.getAsJsonObject("biome_source") : new JsonObject();
             if (biomeSource.has("type")) detail.addProperty("biome_source", biomeSource.get("type").getAsString());
             JsonObject typeDefinition = dimensionTypeDefinitions.get(type);
-            if (typeDefinition != null) {
-                if (typeDefinition.has("min_y")) detail.addProperty("min_y", typeDefinition.get("min_y").getAsInt());
-                if (typeDefinition.has("height")) detail.addProperty("height", typeDefinition.get("height").getAsInt());
-                if (typeDefinition.has("min_y") && typeDefinition.has("height")) {
-                    int minY = typeDefinition.get("min_y").getAsInt();
-                    int height = typeDefinition.get("height").getAsInt();
+            if (typeDefinition != null && typeDefinition.has("min_y") && typeDefinition.has("height")) {
+                int minY = typeDefinition.get("min_y").getAsInt();
+                int height = typeDefinition.get("height").getAsInt();
+                detail.addProperty("min_y", minY);
+                detail.addProperty("height", height);
+                detail.addProperty("bedrock_height_constraints_valid", minY % 16 == 0 && height % 16 == 0);
+            } else {
+                // Vanilla dimension types are built into Minecraft and are not shipped as mod datapack JSON.
+                int minY = switch (type) {
+                    case "minecraft:overworld" -> -64;
+                    case "minecraft:the_nether", "minecraft:the_end" -> 0;
+                    default -> Integer.MIN_VALUE;
+                };
+                int height = switch (type) {
+                    case "minecraft:overworld" -> 384;
+                    case "minecraft:the_nether", "minecraft:the_end" -> 256;
+                    default -> -1;
+                };
+                if (minY != Integer.MIN_VALUE) {
+                    detail.addProperty("min_y", minY);
+                    detail.addProperty("height", height);
                     detail.addProperty("bedrock_height_constraints_valid", minY % 16 == 0 && height % 16 == 0);
                 }
             }
