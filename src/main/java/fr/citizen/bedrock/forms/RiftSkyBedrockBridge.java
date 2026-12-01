@@ -38,7 +38,7 @@ public final class RiftSkyBedrockBridge {
             double z = player.getZ() + rightZ * offset;
             double wave = Math.sin(phase + i * 1.7D) * 2.4D;
             player.connection.send(new ClientboundLevelParticlesPacket(
-                    ParticleTypes.PORTAL, true, true,
+                    ParticleTypes.PORTAL, true,
                     x, y + wave, z,
                     5.0F, 0.28F, 0.7F, 0.015F, 10));
         }
@@ -50,7 +50,7 @@ public final class RiftSkyBedrockBridge {
             double z = player.getZ() + rightZ * offset;
             double wave = Math.sin(phase * 1.4D + i) * 1.8D;
             player.connection.send(new ClientboundLevelParticlesPacket(
-                    ParticleTypes.END_ROD, true, true,
+                    ParticleTypes.END_ROD, true,
                     x, y + wave + 1.5D, z,
                     1.4F, 0.25F, 0.4F, 0.0F, 3));
         }
