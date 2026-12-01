@@ -1,0 +1,6 @@
+id: citizencinematics
+name: Citizen Cinematics
+main: fr.citizen.geyser.CitizenCinematicsExtension
+api: 2.11.2
+version: ${version}
+authors: [Citizen]
