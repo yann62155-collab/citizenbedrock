@@ -93,11 +93,18 @@ public final class ModelResolver {
         JsonObject bs = assets.json("assets/" + n.substring(0, c) + "/blockstates/" + n.substring(c + 1) + ".json");
         if (bs == null) return null;
         if (bs.has("variants") && bs.get("variants").isJsonObject()) {
+            Map.Entry<String, JsonElement> best = null;
+            int bestSpecificity = -1;
             for (Map.Entry<String, JsonElement> e : bs.getAsJsonObject("variants").entrySet()) {
                 if (!matches(e.getKey(), props)) continue;
-                return parseVariant(e.getValue());
+                int specificity = e.getKey().isBlank() || e.getKey().equals("normal")
+                        ? 0 : e.getKey().split(",").length;
+                if (specificity > bestSpecificity) {
+                    best = e;
+                    bestSpecificity = specificity;
+                }
             }
-            return null;
+            return best == null ? null : parseVariant(best.getValue());
         }
         if (!bs.has("multipart") || !bs.get("multipart").isJsonArray()) return null;
         JsonObject selected = null;
@@ -139,13 +146,28 @@ public final class ModelResolver {
         return true;
     }
 
-    /** Évalue les conditions multipart « when » : AND entre propriétés, OR avec « | ». */
+    /** Évalue les conditions multipart : AND entre propriétés, OR avec « | », et groupes AND/OR imbriqués. */
     private static boolean matchesWhen(JsonElement when, Map<String, String> props) {
         if (!when.isJsonObject()) return false;
-        for (Map.Entry<String, JsonElement> condition : when.getAsJsonObject().entrySet()) {
-            if (!condition.getValue().isJsonPrimitive()) return false;
-            String actual = props.get(condition.getKey());
-            if (actual == null || !containsAlternative(condition.getValue().getAsString(), actual)) return false;
+        JsonObject conditions = when.getAsJsonObject();
+        for (Map.Entry<String, JsonElement> condition : conditions.entrySet()) {
+            String key = condition.getKey();
+            JsonElement value = condition.getValue();
+            if ("OR".equals(key) || "AND".equals(key)) {
+                if (!value.isJsonArray() || value.getAsJsonArray().isEmpty()) return false;
+                boolean any = false;
+                boolean all = true;
+                for (JsonElement child : value.getAsJsonArray()) {
+                    boolean matched = matchesWhen(child, props);
+                    any |= matched;
+                    all &= matched;
+                }
+                if ("OR".equals(key) ? !any : !all) return false;
+                continue;
+            }
+            if (!value.isJsonPrimitive()) return false;
+            String actual = props.get(key);
+            if (actual == null || !containsAlternative(value.getAsString(), actual)) return false;
         }
         return true;
     }
