@@ -42,7 +42,7 @@ Le scan des 116 JAR de `claude.zip` trouve les définitions de dimension suivant
 
 Mahou Tsukai fournit également un `dimension_type` personnalisé. Le Nether et l'End vanilla restent des dimensions de base du jeu, mais plusieurs mods changent leur contenu ou leur génération.
 
-Le scan des datapacks de l'archive trouve **209 définitions `worldgen/biome`** (95 identifiants `terralith`, 35 redéfinitions d'identifiants `minecraft` fournies par Terralith, 71 `regions_unexplored`, 3 `netherex`, 2 `luminous_nether`, 1 `fishofthieves`, 1 `mahoutsukai` et 1 placeholder `terrablender`), **161 structures**, **1 150 configured features**, **1 294 placed features**, **108 density functions**, **338 processor lists**, **1 209 template pools** et **1 noise setting**. Ces nombres sont un inventaire de fichiers JSON, pas un nombre de mondes déjà convertis.
+Le scan des datapacks de l'archive trouve **210 identifiants `worldgen/biome` uniques** (95 identifiants `terralith`, 36 redéfinitions d'identifiants `minecraft` fournies par Terralith, 71 `regions_unexplored`, 3 `netherex`, 2 `luminous_nether`, 1 `fishofthieves`, 1 `mahoutsukai` et 1 placeholder `terrablender`), **161 structures**, **1 150 configured features**, **1 294 placed features**, **108 density functions**, **338 processor lists**, **1 209 template pools** et **1 noise setting**. Ces nombres sont un inventaire de fichiers JSON, pas un nombre de mondes déjà convertis.
 
 Détails des dimensions observées :
 - `citizenguilds:dungeon` : générateur plat, couches bedrock/deepslate, type de dimension `minecraft:the_end`. Geyser doit donc présenter cette dimension avec le profil visuel de l'End, pas avec un ciel personnalisé du Rift.
