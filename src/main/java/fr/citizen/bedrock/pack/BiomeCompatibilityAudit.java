@@ -79,6 +79,7 @@ public final class BiomeCompatibilityAudit {
         report.addProperty("generated_at_utc", Instant.now().toString());
         report.addProperty("status", "INVENTORIED_AND_GEYSER_PR_6829_MAPPINGS_GENERATED_UNVERIFIED");
         report.addProperty("geyser_custom_biome_mapping_schema", "Geyser PR #6829, format_version 1");
+        report.addProperty("minimum_bedrock_client_version_for_generated_biome_pack", "1.26.0");
         report.addProperty("geyser_custom_biome_mapping_file", "pack/geyser-custom-biomes.json");
         report.addProperty("geyser_custom_biome_mapping_count", biomes.size());
         report.addProperty("geyser_custom_biome_mappings_ready", true);
