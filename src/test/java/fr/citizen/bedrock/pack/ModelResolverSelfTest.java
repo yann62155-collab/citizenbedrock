@@ -88,7 +88,7 @@ public final class ModelResolverSelfTest {
 
             Path soundFolder = root.resolve("citizenguilds/sounds");
             Files.createDirectories(soundFolder);
-            Files.write(soundFolder.resolve("horn.ogg"), new byte[]{79, 103, 103, 83});
+            Files.write(soundFolder.resolve("rift_spawn.ogg"), new byte[]{79, 103, 103, 83});
             Files.writeString(root.resolve("citizenguilds/sounds.json"), """
                     {
                       "rift_spawn": {
