@@ -1,0 +1,75 @@
+package fr.citizen.bedrock.pack;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+/** Small dependency-free regression test for the blockstate resolver. */
+public final class ModelResolverSelfTest {
+    private ModelResolverSelfTest() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        Path root = Files.createTempDirectory("citizenbedrock-model-test");
+        try {
+            Path blockstates = root.resolve("test/blockstates");
+            Files.createDirectories(blockstates);
+            Files.writeString(blockstates.resolve("single.json"), """
+                    {
+                      "multipart": [
+                        {
+                          "when": { "facing": "north|south", "powered": "true" },
+                          "apply": { "model": "test:block/cube", "y": 90 }
+                        }
+                      ]
+                    }
+                    """, StandardCharsets.UTF_8);
+            Files.writeString(blockstates.resolve("multiple.json"), """
+                    {
+                      "multipart": [
+                        { "when": { "powered": "true" }, "apply": { "model": "test:block/cube" } },
+                        { "when": { "facing": "north" }, "apply": { "model": "test:block/other" } }
+                      ]
+                    }
+                    """, StandardCharsets.UTF_8);
+            Files.writeString(blockstates.resolve("variant.json"), """
+                    {
+                      "variants": {
+                        "facing=north,powered=true": { "model": "test:block/cube", "x": 180 }
+                      }
+                    }
+                    """, StandardCharsets.UTF_8);
+
+            ModelResolver resolver = new ModelResolver(AssetIndex.of(List.of(root)));
+            ModelResolver.Variant multipart = resolver.variant("test:single",
+                    Map.of("facing", "south", "powered", "true"));
+            require(multipart != null, "single multipart state should resolve");
+            require("test:block/cube".equals(multipart.model()), "multipart model id should be retained");
+            require(multipart.y() == 90, "multipart rotation should be retained");
+            require(resolver.variant("test:single", Map.of("facing", "east", "powered", "true")) == null,
+                    "non-matching multipart state should not resolve");
+            require(resolver.variant("test:multiple", Map.of("facing", "north", "powered", "true")) == null,
+                    "composite multipart state must not be flattened to a false full cube");
+
+            ModelResolver.Variant classic = resolver.variant("test:variant",
+                    Map.of("facing", "north", "powered", "true"));
+            require(classic != null && classic.x() == 180, "classic variant parsing must remain supported");
+            System.out.println("CitizenBedrock ModelResolverSelfTest: OK");
+        } finally {
+            try (var paths = Files.walk(root)) {
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+        }
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) throw new IllegalStateException(message);
+    }
+}
