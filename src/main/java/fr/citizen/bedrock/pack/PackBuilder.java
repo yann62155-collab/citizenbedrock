@@ -208,6 +208,8 @@ public final class PackBuilder {
 
             Path packFile = geyserFolder.resolve("packs").resolve("CitizenTextures.mcpack");
             PackWriter writer = new PackWriter(images);
+            GeckoLibEntityPack.Result entityPack = GeckoLibEntityPack.build(assets, writer, root);
+            CitizenBedrock.LOGGER.info("[Citizen Bedrock] Ressources de créatures Bedrock préparées : {}.", entityPack.compact());
             SoundPack.Result soundAudit = SoundPack.buildDetailed(assets, writer);
             int sounds = soundAudit.copiedVariants();
             int dragons = 0;
@@ -232,7 +234,7 @@ public final class PackBuilder {
             Files.createDirectories(idsFile.getParent());
             Files.writeString(idsFile, GSON.toJson(ids), StandardCharsets.UTF_8);
             writeBuildReport(root, assets, sorted.size(), moddedBlocks, moddedBlockStates,
-                    slots.size(), result, soundAudit, biomeDefinitions, dragons, gate);
+                    slots.size(), result, soundAudit, biomeDefinitions, dragons, gate, entityPack);
 
             itemModels = cmds;
             dragonModels = dragons > 0;
@@ -252,7 +254,8 @@ public final class PackBuilder {
 
     private static void writeBuildReport(Path root, AssetIndex assets, int discoveredItems,
                                           int discoveredBlocks, int discoveredBlockStates, int uniqueBlockLooks,
-                                          PackWriter.Result result, SoundPack.Result soundAudit, int biomeDefinitions, int dragons, boolean gate) {
+                                          PackWriter.Result result, SoundPack.Result soundAudit, int biomeDefinitions, int dragons, boolean gate,
+                                          GeckoLibEntityPack.Result entityPack) {
         JsonObject report = new JsonObject();
         report.addProperty("status", "PACK_GENERATED_CLIENT_VALIDATION_REQUIRED");
         report.addProperty("generated_at_epoch_ms", System.currentTimeMillis());
@@ -280,6 +283,13 @@ public final class PackBuilder {
         report.addProperty("sound_event_references_skipped", soundAudit.skippedEventReferences());
         report.addProperty("sound_variants_malformed", soundAudit.malformedVariants());
         report.addProperty("ice_and_fire_dragon_models", dragons);
+        report.addProperty("geckolib_entity_geometries_packaged", entityPack.geometries());
+        report.addProperty("geckolib_entity_textures_packaged", entityPack.textures());
+        report.addProperty("geckolib_entity_animations_packaged", entityPack.animations());
+        report.addProperty("geckolib_entity_geyser_mappings_registered", 0);
+        report.addProperty("geckolib_entity_client_definitions_created", 0);
+        report.addProperty("geckolib_entity_rendering_ready", false);
+        report.addProperty("geckolib_entity_conversion_report", "pack/entity-pack-conversion.json");
         report.addProperty("citizen_guild_portal_model", gate);
         report.addProperty("citizen_golden_rift_armillary_model", gate);
         // Intégrations détectées sans dépendance de compilation : les deux mods restent facultatifs.
