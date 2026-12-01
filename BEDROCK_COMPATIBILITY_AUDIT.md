@@ -28,7 +28,23 @@ Versions importantes de l'archive :
 - NetherEx : 1.2.4
 - Luminous Nether : 1.3.4
 
-**CitizenRift n'est pas présent dans le ZIP reçu.** Son dépôt GitHub est séparé et doit être audité directement.
+**Correction importante : le Rift appartient à CitizenGuilds.** Il n'existe pas de mod CitizenRift séparé à intégrer. Le dépôt GitHub CitizenGuilds contient le mécanisme de Rift, le portail et la classe `RiftHorn`.
+
+Attention à la différence entre le dépôt et l'archive installée : le fichier `citizenguilds-0.1.0.jar` de `claude.zip` ne contient ni `RiftHorn.class`, ni `sounds.json`, ni `rift_spawn.ogg`, ni le dossier `bedrock_pack`. Le code source GitHub ne sera donc pas actif sur le serveur tant que le JAR CitizenGuilds correspondant n'aura pas été recompilé et remplacé.
+
+## Inventaire des dimensions et mondes de l'archive
+
+Le scan des 116 JAR de `claude.zip` trouve les définitions de dimension suivantes :
+
+- `citizenguilds:dungeon` : dimension des donjons Citizen.
+- `mahoutsukai:reality_marble` : dimension Reality Marble de Mahou Tsukai.
+- `minecraft:overworld` : définition Overworld fournie/modifiée par Terralith.
+
+Mahou Tsukai fournit également un `dimension_type` personnalisé. Le Nether et l'End vanilla restent des dimensions de base du jeu, mais plusieurs mods changent leur contenu ou leur génération.
+
+Le scan des datapacks de l'archive trouve **209 biomes**, **161 structures**, **1 150 configured features**, **1 294 placed features**, **108 density functions**, **338 processor lists**, **1 209 template pools** et **1 noise setting**. Ces nombres sont un inventaire de fichiers JSON, pas un nombre de mondes déjà convertis.
+
+Conséquence : il ne suffit pas de copier les textures. Les mondes de Citizen Guilds et Mahou Tsukai, ainsi que les biomes Terralith, Regions Unexplored, NetherEx et Luminous Nether, doivent être traités par adaptations spécifiques et tests en jeu. Le rapport automatique `citizenbedrock/pack/world-compatibility.json` est maintenant généré au démarrage pour recenser les définitions trouvées dans les JAR chargés.
 
 ## Mesures de ressources observées dans les JAR
 
@@ -76,23 +92,24 @@ Limites techniques relevées :
 
 ## Vérification du son de corne du Rift
 
-Le dépôt `citizenguilds`, branche `feature/rift-viking-horn-1000-blocks`, contient déjà :
-- l'événement Java `citizenguilds:rift_spawn` ;
-- un déclenchement dans `DungeonService.playRiftSpawnHorn` pour les joueurs de l'Overworld situés à 1 000 blocs maximum ;
-- un appel `playNotifySound` avec `SoundSource.MASTER`, donc indépendant du curseur « Musique » côté Java.
+Le dépôt GitHub `citizenguilds` contient la classe `RiftHorn` :
+- `DungeonService.placePortal` appelle `RiftHorn.play(server, ground)` ;
+- le rayon est lu depuis `DungeonData.hornRadius()` (la valeur réelle doit être vérifiée dans la version compilée installée) ;
+- le paquet sonore Java est envoyé avec `SoundSource.MASTER`, indépendant du curseur « Musique » ;
+- le code source prépare aussi un pack Bedrock `CitizenGuildsSons.mcpack` dans le dossier Geyser.
 
-**Blocage constaté :** la branche déclare le son dans `sounds.json`, mais le fichier audio `assets/citizenguilds/sounds/rift_spawn.ogg` n'est pas présent dans cette branche et le JAR CitizenGuilds fourni dans l'archive ne contient pas non plus de ressource sonore. L'événement ne peut donc pas produire le son attendu tant que l'OGG réel n'est pas ajouté.
+**Blocage de déploiement :** le JAR `citizenguilds-0.1.0.jar` de l'archive reçue ne contient pas cette classe, le fichier OGG, ni le pack Bedrock. Il faut donc reconstruire et installer le JAR CitizenGuilds contenant ces ressources avant de considérer la corne comme fonctionnelle sur Java ou Bedrock.
 
-CitizenBedrock reçoit maintenant un convertisseur générique des définitions `sounds.json` et copie les fichiers OGG présents vers le pack Bedrock, avec une catégorie audio neutre pour que les sons d'événement ne dépendent pas du curseur Musique. Le son de corne précis restera à valider dès que son fichier audio sera disponible.
+Le convertisseur générique CitizenBedrock copie également les OGG déclarés dans les `sounds.json` des mods chargés, dans son propre pack. Le déclenchement côté Bedrock et l'acceptation des deux packs doivent encore être testés sur un vrai client console.
 
 ## Développement en cours
 
 1. Cahier unique réservé aux joueurs Bedrock, remis à la connexion et après réapparition.
 2. Suppression de la boutique du menu et du bouton d'administration des guildes.
 3. Forçage de l'acceptation du pack de ressources Geyser.
-4. Correction de la génération du pack pour qu'un échec ne bloque pas définitivement les tentatives suivantes.
+4. Génération d'un inventaire des dimensions, biomes et ressources de worldgen dans `pack/world-compatibility.json` ; poursuivre les adaptations spécifiques.
 5. Étude et adaptations par familles : blocs/objets, biomes, entités, sons, dimensions et interfaces.
-6. Audit direct du dépôt CitizenRift, notamment le mécanisme de faille, ses particules et le son de corne.
+6. Finaliser l'adaptation Bedrock du Rift directement dans CitizenGuilds : portail, faille céleste, particules et corne.
 7. Vérification des mises à jour des mods et mise à jour des mappings/adaptations à chaque évolution.
 
 ## Critères de validation
