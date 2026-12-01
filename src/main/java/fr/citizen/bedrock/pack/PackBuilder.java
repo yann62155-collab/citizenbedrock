@@ -218,7 +218,7 @@ public final class PackBuilder {
             Files.createDirectories(idsFile.getParent());
             Files.writeString(idsFile, GSON.toJson(ids), StandardCharsets.UTF_8);
             writeBuildReport(root, assets, sorted.size(), moddedBlocks, moddedBlockStates,
-                    slots.size(), result, soundAudit, dragons, gate);
+                    slots.size(), result, soundAudit, biomeDefinitions, dragons, gate);
 
             itemModels = cmds;
             dragonModels = dragons > 0;
@@ -237,7 +237,7 @@ public final class PackBuilder {
 
     private static void writeBuildReport(Path root, AssetIndex assets, int discoveredItems,
                                           int discoveredBlocks, int discoveredBlockStates, int uniqueBlockLooks,
-                                          PackWriter.Result result, SoundPack.Result soundAudit, int dragons, boolean gate) {
+                                          PackWriter.Result result, SoundPack.Result soundAudit, int biomeDefinitions, int dragons, boolean gate) {
         JsonObject report = new JsonObject();
         report.addProperty("status", "PACK_GENERATED_CLIENT_VALIDATION_REQUIRED");
         report.addProperty("generated_at_epoch_ms", System.currentTimeMillis());
