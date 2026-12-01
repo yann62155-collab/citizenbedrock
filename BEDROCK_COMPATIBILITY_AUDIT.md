@@ -44,7 +44,14 @@ Mahou Tsukai fournit également un `dimension_type` personnalisé. Le Nether et 
 
 Le scan des datapacks de l'archive trouve **209 biomes**, **161 structures**, **1 150 configured features**, **1 294 placed features**, **108 density functions**, **338 processor lists**, **1 209 template pools** et **1 noise setting**. Ces nombres sont un inventaire de fichiers JSON, pas un nombre de mondes déjà convertis.
 
-Conséquence : il ne suffit pas de copier les textures. Les mondes de Citizen Guilds et Mahou Tsukai, ainsi que les biomes Terralith, Regions Unexplored, NetherEx et Luminous Nether, doivent être traités par adaptations spécifiques et tests en jeu. Le rapport automatique `citizenbedrock/pack/world-compatibility.json` est maintenant généré au démarrage pour recenser les définitions trouvées dans les JAR chargés.
+Détails des dimensions observées :
+- `citizenguilds:dungeon` : générateur plat, couches bedrock/deepslate, type de dimension `minecraft:the_end`. Geyser doit donc présenter cette dimension avec le profil visuel de l'End, pas avec un ciel personnalisé du Rift.
+- `mahoutsukai:reality_marble` : générateur bruité, biome source fixe `mahoutsukai:marble`, dimension type `mahoutsukai:reality_marble`, hauteur 256 et min_y 0. La hauteur respecte les multiples de 16 exigés par Geyser ; la génération de cette dimension n'est toutefois pas reproduite par le client Bedrock.
+- `minecraft:overworld` : définition Terralith avec sélection de biomes pilotée par le bruit. Bedrock reçoit les chunks générés par le serveur Java, mais ses biomes inconnus ne reçoivent pas automatiquement leurs couleurs personnalisées.
+
+Geyser représente une dimension Java personnalisée avec l'un de ses profils de dimension Bedrock (Overworld, Nether ou End) ; il ne convertit pas son générateur Java en générateur Bedrock. Ses contraintes de hauteur imposent aussi des bornes alignées sur 16 blocs. Le rapport automatique `citizenbedrock/pack/world-compatibility.json` détaille maintenant le type, le générateur, la source de biomes et les limites de hauteur détectées au démarrage.
+
+Conséquence : il ne suffit pas de copier les textures. Les dimensions Citizen Guilds et Mahou Tsukai, ainsi que les biomes Terralith, Regions Unexplored, NetherEx et Luminous Nether, doivent être traités par adaptations spécifiques et tests en jeu.
 
 ## Mesures de ressources observées dans les JAR
 
