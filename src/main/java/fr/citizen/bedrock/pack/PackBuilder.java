@@ -189,7 +189,8 @@ public final class PackBuilder {
 
             Path packFile = geyserFolder.resolve("packs").resolve("CitizenTextures.mcpack");
             PackWriter writer = new PackWriter(images);
-            int sounds = SoundPack.build(assets, writer);
+            SoundPack.Result soundAudit = SoundPack.buildDetailed(assets, writer);
+            int sounds = soundAudit.copiedVariants();
             int dragons = 0;
             if (ModList.get().isLoaded("iceandfire")) {
                 Map<String, Double> rootScale = new HashMap<>();
@@ -210,7 +211,7 @@ public final class PackBuilder {
             Files.createDirectories(idsFile.getParent());
             Files.writeString(idsFile, GSON.toJson(ids), StandardCharsets.UTF_8);
             writeBuildReport(root, assets, sorted.size(), moddedBlocks, moddedBlockStates,
-                    slots.size(), result, sounds, dragons, gate);
+                    slots.size(), result, soundAudit, dragons, gate);
 
             itemModels = cmds;
             dragonModels = dragons > 0;
@@ -229,7 +230,7 @@ public final class PackBuilder {
 
     private static void writeBuildReport(Path root, AssetIndex assets, int discoveredItems,
                                           int discoveredBlocks, int discoveredBlockStates, int uniqueBlockLooks,
-                                          PackWriter.Result result, int sounds, int dragons, boolean gate) {
+                                          PackWriter.Result result, SoundPack.Result soundAudit, int dragons, boolean gate) {
         JsonObject report = new JsonObject();
         report.addProperty("status", "PACK_GENERATED_CLIENT_VALIDATION_REQUIRED");
         report.addProperty("generated_at_epoch_ms", System.currentTimeMillis());
@@ -245,7 +246,11 @@ public final class PackBuilder {
                 Math.max(0, discoveredBlockStates - result.blocks()));
         report.addProperty("block_textures", result.textures());
         report.addProperty("animated_block_textures", result.animatedTextures());
-        report.addProperty("bedrock_sound_variants", sounds);
+        report.addProperty("bedrock_sound_events_written", soundAudit.eventsWritten());
+        report.addProperty("bedrock_sound_variants", soundAudit.copiedVariants());
+        report.addProperty("sound_files_missing", soundAudit.missingFiles());
+        report.addProperty("sound_event_references_skipped", soundAudit.skippedEventReferences());
+        report.addProperty("sound_variants_malformed", soundAudit.malformedVariants());
         report.addProperty("ice_and_fire_dragon_models", dragons);
         report.addProperty("citizen_guild_portal_model", gate);
         report.addProperty("resource_pack_version", result.version());
