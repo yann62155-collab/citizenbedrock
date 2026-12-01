@@ -28,7 +28,7 @@ public final class CitizenNotebook {
             if (isNotebook(inventory.getItem(i))) return;
         }
         ItemStack book = new ItemStack(Items.BOOK);
-        book.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("§6Cahier Citizen"));
+        book.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Cahier Citizen").withStyle(net.minecraft.ChatFormatting.GOLD));
         CompoundTag tag = new CompoundTag();
         tag.putBoolean(MARKER, true);
         book.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
