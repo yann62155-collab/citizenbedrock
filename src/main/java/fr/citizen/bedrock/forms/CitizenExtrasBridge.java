@@ -284,9 +284,6 @@ public final class CitizenExtrasBridge {
                 actions.add(() -> confirm(player, "Dissoudre définitivement " + str(g, "name") + " ?", () -> run(player, "guild disband")));
             }
         }
-        labels.add("Classements");
-        actions.add(() -> BedrockForms.simple("Classements", "").button("Dépôts").button("Donjons")
-                .onClick(i -> run(player, i == 0 ? "guild top" : "guild top dungeons")).send(player));
         labels.add("Toutes les guildes");
         actions.add(() -> {
             StringBuilder list = new StringBuilder();
