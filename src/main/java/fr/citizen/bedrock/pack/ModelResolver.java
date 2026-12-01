@@ -53,7 +53,14 @@ public final class ModelResolver {
     }
 
     /** Un cuboïde dans le repère du modèle Java (0..16). */
-    public record Cuboid(double[] from, double[] to) {
+    public record Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations) {
+        public Cuboid(double[] from, double[] to) {
+            this(from, to, Map.of());
+        }
+
+        public Cuboid {
+            uvRotations = Map.copyOf(uvRotations);
+        }
     }
 
     /** Géométrie Bedrock à textures communes par face ; plusieurs cuboïdes sont possibles. */
@@ -85,7 +92,8 @@ public final class ModelResolver {
         public String key() {
             StringBuilder key = new StringBuilder(faces.key());
             for (Cuboid cube : cuboids) {
-                key.append(java.util.Arrays.toString(cube.from())).append(java.util.Arrays.toString(cube.to()));
+                key.append(java.util.Arrays.toString(cube.from())).append(java.util.Arrays.toString(cube.to()))
+                        .append(new java.util.TreeMap<>(cube.uvRotations()));
             }
             return key.toString();
         }
@@ -288,6 +296,7 @@ public final class ModelResolver {
                     }
                     JsonObject sourceFaces = element.getAsJsonObject("faces");
                     Map<String, String> faceTextures = new HashMap<>();
+                    Map<String, Integer> uvRotations = new HashMap<>();
                     Set<String> tinted = new java.util.HashSet<>();
                     for (String face : FACES) {
                         if (!sourceFaces.has(face)) {
@@ -297,7 +306,9 @@ public final class ModelResolver {
                         }
                         JsonObject definition = sourceFaces.getAsJsonObject(face);
                         if (!definition.has("texture")) return null;
-                        if (definition.has("rotation") && definition.get("rotation").getAsInt() != 0) return null;
+                        int uvRotation = definition.has("rotation") ? definition.get("rotation").getAsInt() : 0;
+                        if (uvRotation != 0 && uvRotation != 90 && uvRotation != 180 && uvRotation != 270) return null;
+                        if (uvRotation != 0) uvRotations.put(face, uvRotation);
                         faceTextures.put(face, definition.get("texture").getAsString());
                         if (definition.has("tintindex")) tinted.add(face);
                     }
@@ -305,7 +316,7 @@ public final class ModelResolver {
                     if (resolved == null) return null;
                     if (commonFaces != null && !commonFaces.key().equals(resolved.key())) return null;
                     commonFaces = resolved;
-                    cuboids.add(new Cuboid(from, to));
+                    cuboids.add(new Cuboid(from, to, uvRotations));
                 }
                 return commonFaces == null ? null : new BlockShape(commonFaces, List.copyOf(cuboids));
             }
