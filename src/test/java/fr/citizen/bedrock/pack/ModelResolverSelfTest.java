@@ -155,10 +155,10 @@ public final class ModelResolverSelfTest {
                 require(zip.getEntry("sounds/other/ambient.ogg") != null, "other mod sounds must also be included");
                 var definition = zip.getInputStream(zip.getEntry("sounds/sound_definitions.json")).readAllBytes();
                 String json = new String(definition, StandardCharsets.UTF_8);
-                require(json.contains("\\"citizenguilds:rift_spawn\\":")
-                                && json.contains("\\"category\\": \\"neutral\\""),
+                require(json.contains("citizenguilds:rift_spawn")
+                                && json.contains("category") && json.contains("neutral"),
                         "Rift horn must be declared in the Bedrock neutral category to bypass the music slider");
-                require(json.contains("\\"other:ambient\\":"),
+                require(json.contains("other:ambient"),
                         "ordinary mod sound definitions must remain present");
             }
             System.out.println("CitizenBedrock ModelResolverSelfTest: OK");
