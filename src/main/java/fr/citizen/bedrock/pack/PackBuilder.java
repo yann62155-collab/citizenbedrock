@@ -247,9 +247,10 @@ public final class PackBuilder {
         report.addProperty("modded_items_without_generated_icon", Math.max(0, discoveredItems - result.items()));
         report.addProperty("modded_blocks_discovered", discoveredBlocks);
         report.addProperty("modded_block_states_discovered", discoveredBlockStates);
-        report.addProperty("unique_full_cube_appearances", uniqueBlockLooks);
+        report.addProperty("unique_supported_block_appearances", uniqueBlockLooks);
+        report.addProperty("simple_partial_block_geometry_enabled", true);
         report.addProperty("mapped_block_states", result.blocks());
-        report.addProperty("block_states_not_mapped_by_full_cube_converter",
+        report.addProperty("block_states_not_mapped_by_simple_geometry_converter",
                 Math.max(0, discoveredBlockStates - result.blocks()));
         report.addProperty("block_textures", result.textures());
         report.addProperty("animated_block_textures", result.animatedTextures());
@@ -301,7 +302,8 @@ public final class PackBuilder {
         report.add("asset_files_by_category", categoryCounts);
         report.addProperty("asset_inventory_scope", "Index effectif : premier fichier retenu par chemin assets/ lorsque plusieurs mods fournissent le même chemin.");
         JsonArray limitations = new JsonArray();
-        limitations.add("Les blocs non cubiques, modèles multi-pièces, multipart composites et rendus spéciaux ne sont pas convertis en géométrie complète.");
+        limitations.add("Les blocs à un seul cuboïde sans rotation interne (dont dalles, tapis, plaques de pression et trappes simples) peuvent recevoir une géométrie Bedrock. Les modèles à plusieurs éléments, multipart composites, éléments pivotés et rendus spéciaux restent à adapter.");
+        limitations.add("Les textures des géométries partielles simples sont normalisées en 16x16 ; les textures des cubes classiques conservent leur résolution et leurs animations.");
         limitations.add("Les biomes Java sont détaillés dans biome-compatibility.json ; les profils vanilla proposés sont indicatifs et ne sont pas appliqués par Geyser officiel.");
         limitations.add("Les dimensions, structures et générateurs Java sont inventoriés séparément mais ne sont pas exécutés par Bedrock.");
         limitations.add("Les entités et animations Java ne sont pas toutes converties ; les adaptations spécifiques (dragons, portail) sont comptabilisées séparément.");
