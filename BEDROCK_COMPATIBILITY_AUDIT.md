@@ -84,9 +84,9 @@ Les autres rubriques sont ajoutées uniquement après vérification de leur comm
 - La génération du pack ne couvre pas automatiquement tous les formats de modèles Java, les entités, les dimensions, les biomes, les particules ou les sons.
 
 Limites techniques relevées :
-- ModelResolver traite les blockstates `variants` simples ; les blockstates `multipart` ne sont pas résolus par cette voie.
+- ModelResolver traite les blockstates `variants` simples et, depuis la dernière adaptation, les blockstates `multipart` qui ne produisent qu'une seule pièce applicable. Les assemblages multipart composés de plusieurs pièces restent exclus du rendu en cube plein afin de ne pas afficher une géométrie mensongère.
 - Les modèles de blocs complexes/non cubiques ne sont pas tous convertibles par le rendu de cubes actuel.
-- Terralith et Regions Unexplored nécessitent une stratégie de correspondance de biomes Bedrock, pas une simple copie de textures.
+- Terralith et Regions Unexplored nécessitent une stratégie de correspondance de biomes Bedrock, pas une simple copie de textures. Les biomes Java inconnus doivent rester sur le mécanisme de repli vanilla de Geyser : ajouter des identifiants de biomes Bedrock personnalisés au mapping Geyser n'est pas retenu sans tests clients spécifiques, car cela peut provoquer une déconnexion/crash lors du chargement des chunks.
 - Un pack de ressources Bedrock ne peut pas exécuter le code Java d'un mod. Les interactions, génération et comportements doivent être traduits côté serveur ou remplacés par des équivalents Bedrock.
 - Les sons doivent être déclarés dans le pack Bedrock et déclenchés par une adaptation serveur/client compatible ; copier uniquement les OGG ne suffit pas.
 
