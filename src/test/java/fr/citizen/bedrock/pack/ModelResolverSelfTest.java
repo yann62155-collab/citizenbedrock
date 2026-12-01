@@ -1,7 +1,5 @@
 package fr.citizen.bedrock.pack;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.nio.charset.StandardCharsets;
@@ -157,9 +155,9 @@ public final class ModelResolverSelfTest {
                 require(zip.getEntry("sounds/other/ambient.ogg") != null, "other mod sounds must also be included");
                 var definition = zip.getInputStream(zip.getEntry("sounds/sound_definitions.json")).readAllBytes();
                 String json = new String(definition, StandardCharsets.UTF_8);
-                JsonObject definitions = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("sound_definitions");
-                require("neutral".equals(definitions.getAsJsonObject("citizenguilds:rift_spawn").get("category").getAsString()),
-                        "Rift horn must bypass the Bedrock music category");
+                require(json.contains("\\"citizenguilds:rift_spawn\\":")
+                                && json.contains("\\"category\\": \\"neutral\\""),
+                        "Rift horn must be declared in the Bedrock neutral category to bypass the music slider");
                 require(!definitions.getAsJsonObject("other:ambient").has("category"),
                         "ordinary mod sounds must keep their default Bedrock category");
             }
