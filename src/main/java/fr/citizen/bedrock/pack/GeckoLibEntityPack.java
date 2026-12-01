@@ -79,7 +79,7 @@ public final class GeckoLibEntityPack {
             writer.addJson(geometryOutput, geometry);
             geometries++;
 
-            String textureSource = choose(texturePaths, namespace, stem, token);
+            String textureSource = choose(texturePaths, namespace, token, stem);
             String textureOutput = null;
             if (textureSource != null) {
                 BufferedImage image = readPng(assets.read(textureSource));
@@ -90,7 +90,7 @@ public final class GeckoLibEntityPack {
                 }
             }
 
-            List<String> matched = matching(animationPaths, namespace, stem, token);
+            List<String> matched = matching(animationPaths, namespace, token, stem);
             JsonArray animationOutputs = new JsonArray();
             for (String animationSource : matched) {
                 JsonObject animation = assets.json(animationSource);
@@ -132,19 +132,21 @@ public final class GeckoLibEntityPack {
         return new Result(geometries, textures, animations, skipped);
     }
 
-    private static String choose(List<String> paths, String namespace, String stem, String token) {
-        String exact = paths.stream().filter(p -> p.startsWith("assets/" + namespace + "/"))
-                .filter(p -> p.toLowerCase(Locale.ROOT).contains(stem)).findFirst().orElse(null);
-        return exact != null ? exact : paths.stream().filter(p -> p.startsWith("assets/" + namespace + "/"))
+    private static String choose(List<String> paths, String namespace, String token, String stem) {
+        String prefix = "assets/" + namespace + "/";
+        String identified = paths.stream().filter(p -> p.startsWith(prefix))
                 .filter(p -> p.toLowerCase(Locale.ROOT).contains(token)).findFirst().orElse(null);
+        return identified != null ? identified : paths.stream().filter(p -> p.startsWith(prefix))
+                .filter(p -> p.toLowerCase(Locale.ROOT).contains(stem)).findFirst().orElse(null);
     }
 
-    private static List<String> matching(List<String> paths, String namespace, String stem, String token) {
-        List<String> exact = paths.stream().filter(p -> p.startsWith("assets/" + namespace + "/"))
-                .filter(p -> p.toLowerCase(Locale.ROOT).contains(stem)).limit(8).toList();
-        if (!exact.isEmpty()) return exact;
-        return paths.stream().filter(p -> p.startsWith("assets/" + namespace + "/"))
+    private static List<String> matching(List<String> paths, String namespace, String token, String stem) {
+        String prefix = "assets/" + namespace + "/";
+        List<String> identified = paths.stream().filter(p -> p.startsWith(prefix))
                 .filter(p -> p.toLowerCase(Locale.ROOT).contains(token)).limit(8).toList();
+        if (!identified.isEmpty()) return identified;
+        return paths.stream().filter(p -> p.startsWith(prefix))
+                .filter(p -> p.toLowerCase(Locale.ROOT).contains(stem)).limit(8).toList();
     }
 
     private static BufferedImage readPng(byte[] bytes) {
