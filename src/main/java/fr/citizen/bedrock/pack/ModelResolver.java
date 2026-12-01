@@ -64,13 +64,17 @@ public final class ModelResolver {
 
     /** Un cuboïde dans le repère du modèle Java (0..16). */
     public record Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations,
-                         ElementRotation rotation) {
+                         ElementRotation rotation, CubeFaces faces) {
         public Cuboid(double[] from, double[] to) {
-            this(from, to, Map.of(), null);
+            this(from, to, Map.of(), null, null);
         }
 
         public Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations) {
-            this(from, to, uvRotations, null);
+            this(from, to, uvRotations, null, null);
+        }
+
+        public Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations, ElementRotation rotation) {
+            this(from, to, uvRotations, rotation, null);
         }
 
         public Cuboid {
@@ -87,7 +91,7 @@ public final class ModelResolver {
     /** Géométrie Bedrock à textures communes par face ; plusieurs cuboïdes sont possibles. */
     public record BlockShape(CubeFaces faces, List<Cuboid> cuboids) {
         public BlockShape(CubeFaces faces, double[] from, double[] to) {
-            this(faces, List.of(new Cuboid(from, to)));
+            this(faces, List.of(new Cuboid(from, to, Map.of(), null, faces)));
         }
 
         public double[] from() {
@@ -159,7 +163,8 @@ public final class ModelResolver {
             StringBuilder key = new StringBuilder(faces.key());
             for (Cuboid cube : cuboids) {
                 key.append(java.util.Arrays.toString(cube.from())).append(java.util.Arrays.toString(cube.to()))
-                        .append(new java.util.TreeMap<>(cube.uvRotations()));
+                        .append(new java.util.TreeMap<>(cube.uvRotations()))
+                        .append(cube.faces() == null ? faces.key() : cube.faces().key());
                 if (cube.rotation() != null) {
                     key.append(cube.rotation().axis()).append(cube.rotation().angle()).append(cube.rotation().rescale())
                             .append(java.util.Arrays.toString(cube.rotation().origin()));
@@ -334,24 +339,23 @@ public final class ModelResolver {
 
     /**
      * Fusionne les pièces d'un blockstate multipart lorsque leur rendu peut être
-     * représenté par une géométrie unique : mêmes textures directionnelles et
-     * mêmes rotations de bloc pour toutes les pièces.
+     * représenté par une géométrie unique. Chaque cuboïde conserve ses textures
+     * par face et les rotations de bloc doivent être identiques.
      */
     public BlockShape blockShape(List<Variant> variants) {
         if (variants == null || variants.isEmpty()) return null;
         List<Cuboid> cuboids = new ArrayList<>();
-        CubeFaces commonFaces = null;
+        CubeFaces firstFaces = null;
         Variant first = variants.get(0);
         for (Variant variant : variants) {
             if (variant.x() != first.x() || variant.y() != first.y()) return null;
             BlockShape shape = blockShape(variant.model());
             if (shape == null) return null;
-            if (commonFaces != null && !commonFaces.key().equals(shape.faces().key())) return null;
-            commonFaces = shape.faces();
+            if (firstFaces == null) firstFaces = shape.faces();
             cuboids.addAll(shape.cuboids());
             if (cuboids.size() > 128) return null;
         }
-        return commonFaces == null ? null : new BlockShape(commonFaces, List.copyOf(cuboids));
+        return firstFaces == null ? null : new BlockShape(firstFaces, List.copyOf(cuboids));
     }
 
     /**
@@ -413,9 +417,8 @@ public final class ModelResolver {
                     }
                     CubeFaces resolved = build(faceTextures, textures, tinted);
                     if (resolved == null) return null;
-                    if (commonFaces != null && !commonFaces.key().equals(resolved.key())) return null;
-                    commonFaces = resolved;
-                    cuboids.add(new Cuboid(from, to, uvRotations, elementRotation));
+                    if (commonFaces == null) commonFaces = resolved;
+                    cuboids.add(new Cuboid(from, to, uvRotations, elementRotation, resolved));
                 }
                 return commonFaces == null ? null : new BlockShape(commonFaces, List.copyOf(cuboids));
             }
