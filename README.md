@@ -20,6 +20,10 @@ Les joueurs console se connectent à `mc312.boxtoplay.com`, port `30040`.
 - `/citizenbedrock statut` : état du pont et joueurs console connectés.
 - `/citizenbedrock relancer` : redémarre le pont.
 
+## Audit des modèles d'entités Bedrock
+
+Au démarrage, le générateur écrit `citizenbedrock/pack/entity-model-compatibility.json`. Ce rapport recense les géométries GeckoLib et animations trouvées dans les mods, en signalant les candidats Mutant Monsters et animaux. Il s'agit d'un inventaire de ressources : un modèle listé n'est pas encore converti ni affiché sur Bedrock. Les conversions doivent aussi fournir une définition d'entité Bedrock et un mapping Geyser sans remplacer visuellement les créatures vanilla.
+
 ## Intégrations Citizen sans navigateur
 
 ### CitizenCinematics
