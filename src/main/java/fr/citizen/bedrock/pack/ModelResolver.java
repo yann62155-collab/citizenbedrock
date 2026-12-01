@@ -151,7 +151,7 @@ public final class ModelResolver {
     }
 
     private static boolean containsAlternative(String expected, String actual) {
-        for (String option : expected.split("\\\\|")) {
+        for (String option : expected.split("\\|")) {
             if (actual.equals(option.trim())) return true;
         }
         return false;
