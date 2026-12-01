@@ -75,7 +75,7 @@ public final class CitizenModsBridge {
             int myNumber = (int) get(p, "myNumber");
             int blank = (int) get(p, "blankLetters");
             String prefill = (String) get(p, "prefill");
-            List<?> directory = (List<?>) get(p, "directory");
+            List<?> directory = (List<?>) get(p, "contacts");
             List<String> names = new ArrayList<>();
             List<String> numbers = new ArrayList<>();
             names.add("§7(taper un numéro ci-dessous)");
