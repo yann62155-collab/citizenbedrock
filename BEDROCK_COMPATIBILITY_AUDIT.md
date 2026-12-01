@@ -95,7 +95,7 @@ Analyse des définitions audio Java de l'archive : 602 événements déclarés, 
 
 ## Commandes joueur vérifiées dans les sources des mods
 
-Le pont Hibou Postal a été aligné sur le payload réel de la version source : `OpenOwlery.contacts` (et non `directory`). Les envois réutilisent les payloads `SendLetter` et `SendParcel` enregistrés par le mod.
+Le pont Hibou Postal a été aligné sur le payload réel de la version source : `OpenOwlery.contacts` (et non `directory`). Les envois réutilisent les payloads `SendLetter` et `SendParcel` enregistrés par le mod. Le pont des guildes a également été aligné sur `GuildNetwork.Request` / `GuildNetwork.Snapshot` : les actions passent par le gestionnaire serveur du mod, les fiches membres utilisent les UUID (y compris hors ligne) et chaque action reçoit un nouvel état.
 
 - **Citizen Economy** : `/ceconomy bank`, `/ceconomy company`, `/ceconomy create` et `/ceconomy announcements` sont documentées dans `docs/COMMANDES.md`. La commande `/ceconomy web` n'y est pas documentée : elle a donc été retirée du cahier. Les branches `admin`, `treasury` et les outils staff sont exclues.
 - **Citizen Quêtes** : `/quete` et `/quete abandonner`. La racine `/quetes` est réservée OP et n'est pas ajoutée.
