@@ -53,7 +53,10 @@ public final class ModelResolver {
     }
 
     /** Rotation d'un élément de modèle Java autour d'un pivot, sur un seul axe. */
-    public record ElementRotation(String axis, double angle, double[] origin) {
+    public record ElementRotation(String axis, double angle, double[] origin, boolean rescale) {
+        public ElementRotation(String axis, double angle, double[] origin) {
+            this(axis, angle, origin, false);
+        }
         public ElementRotation {
             origin = origin.clone();
         }
@@ -417,7 +420,7 @@ public final class ModelResolver {
         if (!element.get("rotation").isJsonObject()) return null;
         JsonObject rotation = element.getAsJsonObject("rotation");
         if (!rotation.has("origin") || !rotation.has("axis") || !rotation.has("angle")) return null;
-        if (rotation.has("rescale") && rotation.get("rescale").getAsBoolean()) return null;
+        boolean rescale = rotation.has("rescale") && rotation.get("rescale").getAsBoolean();
         String axis = rotation.get("axis").getAsString();
         if (!Set.of("x", "y", "z").contains(axis)) return null;
         double angle = rotation.get("angle").getAsDouble();
@@ -426,7 +429,7 @@ public final class ModelResolver {
         if (Math.abs(step - Math.rint(step)) > 1.0e-6) return null;
         double[] origin = vector(rotation, "origin");
         for (double coordinate : origin) if (coordinate < -16 || coordinate > 32) return null;
-        return new ElementRotation(axis, angle, origin);
+        return new ElementRotation(axis, angle, origin, rescale);
     }
 
     private static double[] vector(JsonObject object, String key) {
