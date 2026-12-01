@@ -63,8 +63,11 @@ public final class SoundPack {
                 }
                 if (!bedrockVariants.isEmpty()) {
                     JsonObject bedrockEvent = new JsonObject();
-                    // Neutral keeps one-shot world events (e.g. the Rift horn) independent of the music slider.
-                    bedrockEvent.addProperty("category", "neutral");
+                    // Only the Rift's one-shot war horn must ignore the Bedrock music slider.
+                    // Preserve the normal Bedrock category selection for every other mod sound.
+                    if ("citizenguilds".equals(namespace) && "rift_spawn".equals(event.getKey())) {
+                        bedrockEvent.addProperty("category", "neutral");
+                    }
                     bedrockEvent.add("sounds", bedrockVariants);
                     definitions.add(namespace + ":" + event.getKey(), bedrockEvent);
                 }
