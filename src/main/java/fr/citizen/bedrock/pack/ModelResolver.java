@@ -161,7 +161,7 @@ public final class ModelResolver {
                 key.append(java.util.Arrays.toString(cube.from())).append(java.util.Arrays.toString(cube.to()))
                         .append(new java.util.TreeMap<>(cube.uvRotations()));
                 if (cube.rotation() != null) {
-                    key.append(cube.rotation().axis()).append(cube.rotation().angle())
+                    key.append(cube.rotation().axis()).append(cube.rotation().angle()).append(cube.rotation().rescale())
                             .append(java.util.Arrays.toString(cube.rotation().origin()));
                 }
             }
