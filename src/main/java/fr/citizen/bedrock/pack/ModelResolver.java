@@ -52,15 +52,42 @@ public final class ModelResolver {
         }
     }
 
-    /** Géométrie simple d'un bloc : un cuboïde Java et ses six textures. */
-    public record BlockShape(CubeFaces faces, double[] from, double[] to) {
+    /** Un cuboïde dans le repère du modèle Java (0..16). */
+    public record Cuboid(double[] from, double[] to) {
+    }
+
+    /** Géométrie Bedrock à textures communes par face ; plusieurs cuboïdes sont possibles. */
+    public record BlockShape(CubeFaces faces, List<Cuboid> cuboids) {
+        public BlockShape(CubeFaces faces, double[] from, double[] to) {
+            this(faces, List.of(new Cuboid(from, to)));
+        }
+
+        public double[] from() {
+            double[] out = {16, 16, 16};
+            for (Cuboid cube : cuboids) for (int i = 0; i < 3; i++) out[i] = Math.min(out[i], cube.from()[i]);
+            return out;
+        }
+
+        public double[] to() {
+            double[] out = {0, 0, 0};
+            for (Cuboid cube : cuboids) for (int i = 0; i < 3; i++) out[i] = Math.max(out[i], cube.to()[i]);
+            return out;
+        }
+
         public boolean fullCube() {
+            if (cuboids.size() != 1) return false;
+            double[] from = from();
+            double[] to = to();
             return close(from[0], 0) && close(from[1], 0) && close(from[2], 0)
                     && close(to[0], 16) && close(to[1], 16) && close(to[2], 16);
         }
 
         public String key() {
-            return faces.key() + java.util.Arrays.toString(from) + java.util.Arrays.toString(to);
+            StringBuilder key = new StringBuilder(faces.key());
+            for (Cuboid cube : cuboids) {
+                key.append(java.util.Arrays.toString(cube.from())).append(java.util.Arrays.toString(cube.to()));
+            }
+            return key.toString();
         }
     }
 
@@ -246,32 +273,41 @@ public final class ModelResolver {
             }
             if (m.has("elements") && m.get("elements").isJsonArray()) {
                 JsonArray elements = m.getAsJsonArray("elements");
-                if (elements.size() != 1 || !elements.get(0).isJsonObject()) return null;
-                JsonObject element = elements.get(0).getAsJsonObject();
-                if (element.has("rotation") || !element.has("faces") || !element.get("faces").isJsonObject()) return null;
-                double[] from = vector(element, "from");
-                double[] to = vector(element, "to");
-                for (int i = 0; i < 3; i++) {
-                    if (from[i] < 0 || to[i] > 16 || to[i] <= from[i]) return null;
-                }
-                JsonObject sourceFaces = element.getAsJsonObject("faces");
-                Map<String, String> faceTextures = new HashMap<>();
-                Set<String> tinted = new java.util.HashSet<>();
+                if (elements.isEmpty() || elements.size() > 128) return null;
+                List<Cuboid> cuboids = new ArrayList<>();
+                CubeFaces commonFaces = null;
                 String particle = textures.get("particle");
-                for (String face : FACES) {
-                    if (!sourceFaces.has(face)) {
-                        if (particle == null) return null;
-                        faceTextures.put(face, particle);
-                        continue;
+                for (JsonElement elementValue : elements) {
+                    if (!elementValue.isJsonObject()) return null;
+                    JsonObject element = elementValue.getAsJsonObject();
+                    if (element.has("rotation") || !element.has("faces") || !element.get("faces").isJsonObject()) return null;
+                    double[] from = vector(element, "from");
+                    double[] to = vector(element, "to");
+                    for (int i = 0; i < 3; i++) {
+                        if (from[i] < 0 || to[i] > 16 || to[i] <= from[i]) return null;
                     }
-                    JsonObject definition = sourceFaces.getAsJsonObject(face);
-                    if (!definition.has("texture")) return null;
-                    if (definition.has("rotation") && definition.get("rotation").getAsInt() != 0) return null;
-                    faceTextures.put(face, definition.get("texture").getAsString());
-                    if (definition.has("tintindex")) tinted.add(face);
+                    JsonObject sourceFaces = element.getAsJsonObject("faces");
+                    Map<String, String> faceTextures = new HashMap<>();
+                    Set<String> tinted = new java.util.HashSet<>();
+                    for (String face : FACES) {
+                        if (!sourceFaces.has(face)) {
+                            if (particle == null) return null;
+                            faceTextures.put(face, particle);
+                            continue;
+                        }
+                        JsonObject definition = sourceFaces.getAsJsonObject(face);
+                        if (!definition.has("texture")) return null;
+                        if (definition.has("rotation") && definition.get("rotation").getAsInt() != 0) return null;
+                        faceTextures.put(face, definition.get("texture").getAsString());
+                        if (definition.has("tintindex")) tinted.add(face);
+                    }
+                    CubeFaces resolved = build(faceTextures, textures, tinted);
+                    if (resolved == null) return null;
+                    if (commonFaces != null && !commonFaces.key().equals(resolved.key())) return null;
+                    commonFaces = resolved;
+                    cuboids.add(new Cuboid(from, to));
                 }
-                CubeFaces resolved = build(faceTextures, textures, tinted);
-                return resolved == null ? null : new BlockShape(resolved, from, to);
+                return commonFaces == null ? null : new BlockShape(commonFaces, List.copyOf(cuboids));
             }
             current = m.has("parent") ? norm(m.get("parent").getAsString()) : null;
         }
