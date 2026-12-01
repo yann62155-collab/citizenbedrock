@@ -62,9 +62,16 @@ tasks.register('packWriterSelfTest', JavaExec) {
     mainClass = 'fr.citizen.bedrock.pack.PackWriterSelfTest'
 }
 
+tasks.register('entityModelCompatibilityAuditSelfTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'fr.citizen.bedrock.pack.EntityModelCompatibilityAuditSelfTest'
+}
+
 tasks.named('check') {
     dependsOn tasks.named('modelResolverSelfTest')
     dependsOn tasks.named('packWriterSelfTest')
+    dependsOn tasks.named('entityModelCompatibilityAuditSelfTest')
 }
 
 
