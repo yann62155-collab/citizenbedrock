@@ -1,6 +1,7 @@
 package fr.citizen.bedrock.pack;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -123,6 +124,13 @@ public final class PackBuilder {
             int next = ids.has("next") ? ids.get("next").getAsInt() : FIRST_CMD;
 
             // ---------------- blocs pleins
+            int moddedBlocks = 0;
+            int moddedBlockStates = 0;
+            for (Block block : BuiltInRegistries.BLOCK) {
+                if (RemapTables.isVanilla(BuiltInRegistries.BLOCK.getKey(block))) continue;
+                moddedBlocks++;
+                moddedBlockStates += block.getStateDefinition().getPossibleStates().size();
+            }
             List<PackWriter.BlockSlot> slots = new ArrayList<>();
             Map<Integer, Integer> overrides = buildBlocks(models, slots);
 
@@ -201,6 +209,8 @@ public final class PackBuilder {
             ids.addProperty("version", result.version());
             Files.createDirectories(idsFile.getParent());
             Files.writeString(idsFile, GSON.toJson(ids), StandardCharsets.UTF_8);
+            writeBuildReport(root, assets, sorted.size(), moddedBlocks, moddedBlockStates,
+                    slots.size(), result, sounds, dragons, gate);
 
             itemModels = cmds;
             dragonModels = dragons > 0;
@@ -214,6 +224,44 @@ public final class PackBuilder {
         } catch (Exception e) {
             summary = "erreur : " + e;
             CitizenBedrock.LOGGER.error("[Citizen Bedrock] Pack de textures console impossible (affichage simplifié conservé)", e);
+        }
+    }
+
+    private static void writeBuildReport(Path root, AssetIndex assets, int discoveredItems,
+                                          int discoveredBlocks, int discoveredBlockStates, int uniqueBlockLooks,
+                                          PackWriter.Result result, int sounds, int dragons, boolean gate) {
+        JsonObject report = new JsonObject();
+        report.addProperty("status", "PACK_GENERATED_CLIENT_VALIDATION_REQUIRED");
+        report.addProperty("generated_at_epoch_ms", System.currentTimeMillis());
+        report.addProperty("loaded_mod_asset_files", assets.size());
+        report.addProperty("modded_items_discovered", discoveredItems);
+        report.addProperty("modded_items_with_generated_icon", result.items());
+        report.addProperty("modded_items_without_generated_icon", Math.max(0, discoveredItems - result.items()));
+        report.addProperty("modded_blocks_discovered", discoveredBlocks);
+        report.addProperty("modded_block_states_discovered", discoveredBlockStates);
+        report.addProperty("unique_full_cube_appearances", uniqueBlockLooks);
+        report.addProperty("mapped_block_states", result.blocks());
+        report.addProperty("block_states_not_mapped_by_full_cube_converter",
+                Math.max(0, discoveredBlockStates - result.blocks()));
+        report.addProperty("block_textures", result.textures());
+        report.addProperty("animated_block_textures", result.animatedTextures());
+        report.addProperty("bedrock_sound_variants", sounds);
+        report.addProperty("ice_and_fire_dragon_models", dragons);
+        report.addProperty("citizen_guild_portal_model", gate);
+        report.addProperty("resource_pack_version", result.version());
+        report.addProperty("resource_pack_sha256_prefix", result.hash());
+        JsonArray limitations = new JsonArray();
+        limitations.add("Les blocs non cubiques, modèles multi-pièces, multipart composites et rendus spéciaux ne sont pas convertis en géométrie complète.");
+        limitations.add("Les biomes, dimensions, structures et générateurs Java sont inventoriés séparément mais ne sont pas exécutés par Bedrock.");
+        limitations.add("Les entités et animations Java ne sont pas toutes converties ; les adaptations spécifiques (dragons, portail) sont comptabilisées séparément.");
+        limitations.add("Ce rapport confirme la génération du pack, pas son chargement réel sur Xbox, PlayStation, Switch ou mobile.");
+        report.add("known_limitations", limitations);
+        try {
+            Path output = root.resolve("pack").resolve("bedrock-build-report.json");
+            Files.createDirectories(output.getParent());
+            Files.writeString(output, GSON.toJson(report), StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Impossible d'écrire le bilan de génération du pack.", e);
         }
     }
 
