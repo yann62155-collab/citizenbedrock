@@ -310,8 +310,8 @@ public final class ModelResolverSelfTest {
                             new PackWriter.BlockLook(elementRotated, 0, 0, 0, 1.0f))),
                     "00000000-0000-0000-0000-000000000009",
                     "00000000-0000-0000-0000-000000000010", "", 0);
-            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(root.resolve("out/rotated.mcpack").toFile())) {
-                String rotatedJson = new String(zip.getInputStream(zip.stream()
+            try (java.util.zip.ZipFile rotatedZip = new java.util.zip.ZipFile(root.resolve("out/rotated.mcpack").toFile())) {
+                String rotatedJson = new String(rotatedZip.getInputStream(rotatedZip.stream()
                         .filter(entry -> entry.getName().startsWith("models/blocks/citizen_")
                                 && entry.getName().endsWith(".geo.json"))
                         .findFirst().orElseThrow()).readAllBytes(), StandardCharsets.UTF_8);
