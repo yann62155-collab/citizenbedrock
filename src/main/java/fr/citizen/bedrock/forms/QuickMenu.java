@@ -73,6 +73,7 @@ public final class QuickMenu {
 
         List<Entry> community = new ArrayList<>();
         if (mods.isLoaded("hiboupostal")) community.add(new Entry("Envoyer une lettre", "textures/items/feather", () -> CitizenModsBridge.openOwlery(player)));
+        community.add(new Entry("Relire le chat", "textures/items/paper", () -> run(player, "historique")));
         if (mods.isLoaded("citizenvote")) {
             community.add(new Entry("Voter pour Citizen", "textures/items/emerald", () -> run(player, "vote")));
             community.add(new Entry("Classement des votes", "textures/items/paper", () -> run(player, "vote top")));
@@ -117,7 +118,7 @@ public final class QuickMenu {
     private static void help(ServerPlayer player) {
         BedrockForms.simple("Aide console", String.join("\n",
                 "§6Cahier Citizen :§r ouvre le cahier depuis ton inventaire.",
-                "§6Chat :§r croix directionnelle droite pour écrire.",
+                "§6Chat :§r croix directionnelle droite pour écrire, §f/historique§r pour relire.",
                 "§6PNJ :§r clic droit (ou un coup) pour leur parler.",
                 "§6Affiches :§r accroupi + clic droit pour choisir l'image.",
                 "§6Lettres :§r clic droit sur une lettre scellée pour la lire.",
