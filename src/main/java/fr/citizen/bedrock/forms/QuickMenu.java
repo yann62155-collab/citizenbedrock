@@ -95,7 +95,7 @@ public final class QuickMenu {
         BedrockForms.Simple form = BedrockForms.simple("Cahier Citizen",
                 "§7Ton registre personnel. Choisis une rubrique pour retrouver les services du royaume.");
         for (Category category : categories) {
-            form.button(category.label() + "\\n§8" + category.entries().size() + " service(s)", category.icon());
+            form.button(category.label() + "\n§8" + category.entries().size() + " service(s)", category.icon());
         }
         form.onClick(i -> {
             if (i >= 0 && i < categories.size()) openCategory(player, categories.get(i));
