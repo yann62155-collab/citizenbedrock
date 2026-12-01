@@ -20,7 +20,7 @@ public final class RiftPack {
     private RiftPack() {}
 
     public static void build(PackWriter writer) {
-        writer.addFile("textures/entity/citizen_rift.png", texture());
+        writer.addFile("textures/entity/citizen_rift.png", Images.png(texture()));
 
         JsonArray bones = new JsonArray();
         bones.add(bone("root", null, 0, CENTER_Y, 0, null));
@@ -123,13 +123,13 @@ public final class RiftPack {
             JsonObject rail = new JsonObject();
             rail.add("origin", vec(x - 0.48, CENTER_Y - 0.48, z - length / 2.0));
             rail.add("size", vec(0.96, 0.96, length));
-            rail.add("uv", vec(0, 0));
+            rail.add("uv", uv());
             cubes.add(rail);
             if (i % 12 == 0) {
                 JsonObject stud = new JsonObject();
                 stud.add("origin", vec(x - 0.78, CENTER_Y - 0.78, z - 0.78));
                 stud.add("size", vec(1.56, 1.56, 1.56));
-                stud.add("uv", vec(0, 0));
+                stud.add("uv", uv());
                 cubes.add(stud);
             }
             segment.add("cubes", cubes);
@@ -153,7 +153,7 @@ public final class RiftPack {
         JsonObject cube = new JsonObject();
         cube.add("origin", vec(x, y, z));
         cube.add("size", vec(sx, sy, sz));
-        cube.add("uv", vec(0, 0));
+        cube.add("uv", uv());
         cubes.add(cube);
     }
 
@@ -179,6 +179,12 @@ public final class RiftPack {
         JsonArray value = new JsonArray();
         value.add(x); value.add(y); value.add(z);
         out.add("rotation", value);
+        return out;
+    }
+
+    private static JsonArray uv() {
+        JsonArray out = new JsonArray();
+        out.add(0); out.add(0);
         return out;
     }
 
