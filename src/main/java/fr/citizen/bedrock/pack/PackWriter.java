@@ -293,7 +293,7 @@ public final class PackWriter {
         }
     }
 
-    /** Écrit une géométrie Bedrock à un cuboïde pour les formes simples non cubiques. */
+    /** Écrit la géométrie Bedrock des formes partielles, multi-cuboïdes et pivotées prises en charge. */
     private void addBlockGeometry(BlockLook look, String identifier) {
         String fileId = identifier.substring(identifier.lastIndexOf('.') + 1);
         JsonObject description = new JsonObject();
@@ -311,6 +311,18 @@ public final class PackWriter {
             JsonObject cube = new JsonObject();
             cube.add("origin", array(from[0] - 8, from[1], from[2] - 8));
             cube.add("size", array(to[0] - from[0], to[1] - from[1], to[2] - from[2]));
+            ModelResolver.ElementRotation elementRotation = cuboid.rotation();
+            if (elementRotation != null && Math.abs(elementRotation.angle()) > 1.0e-6) {
+                double[] pivot = elementRotation.origin();
+                cube.add("pivot", array(pivot[0] - 8, pivot[1], pivot[2] - 8));
+                double angle = elementRotation.angle();
+                cube.add("rotation", switch (elementRotation.axis()) {
+                    case "x" -> array(angle, 0, 0);
+                    case "y" -> array(0, angle, 0);
+                    case "z" -> array(0, 0, angle);
+                    default -> array(0, 0, 0);
+                });
+            }
             JsonObject uv = new JsonObject();
             uv.add("down", uvFace(from[0], 16 - to[2], to[0], 16 - from[2], cuboid.uvRotations().getOrDefault("down", 0)));
             uv.add("up", uvFace(from[0], from[2], to[0], to[2], cuboid.uvRotations().getOrDefault("up", 0)));
