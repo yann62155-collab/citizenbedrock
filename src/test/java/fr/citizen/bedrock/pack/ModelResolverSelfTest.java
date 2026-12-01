@@ -1,5 +1,7 @@
 package fr.citizen.bedrock.pack;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.nio.charset.StandardCharsets;
@@ -86,15 +88,25 @@ public final class ModelResolverSelfTest {
                     }
                     """, StandardCharsets.UTF_8);
 
-            Path soundFolder = root.resolve("test/sounds");
+            Path soundFolder = root.resolve("citizenguilds/sounds");
             Files.createDirectories(soundFolder);
             Files.write(soundFolder.resolve("horn.ogg"), new byte[]{79, 103, 103, 83});
-            Files.writeString(root.resolve("test/sounds.json"), """
+            Files.writeString(root.resolve("citizenguilds/sounds.json"), """
                     {
                       "rift_spawn": {
                         "sounds": [
-                          { "name": "test:horn", "stream": true }
+                          { "name": "citizenguilds:rift_spawn", "stream": true }
                         ]
+                      }
+                    }
+                    """, StandardCharsets.UTF_8);
+            Path otherSounds = root.resolve("other/sounds");
+            Files.createDirectories(otherSounds);
+            Files.write(otherSounds.resolve("ambient.ogg"), new byte[]{79, 103, 103, 83});
+            Files.writeString(root.resolve("other/sounds.json"), """
+                    {
+                      "ambient": {
+                        "sounds": [ "other:ambient" ]
                       }
                     }
                     """, StandardCharsets.UTF_8);
@@ -134,18 +146,22 @@ public final class ModelResolverSelfTest {
             AssetIndex soundAssets = AssetIndex.of(List.of(root));
             PackWriter soundWriter = new PackWriter(new Images(soundAssets));
             int copiedSounds = SoundPack.build(soundAssets, soundWriter);
-            require(copiedSounds == 1, "sound converter should copy one Java sound variant");
+            require(copiedSounds == 2, "sound converter should copy both Java sound variants");
             Path packFile = root.resolve("out/CitizenTextures.mcpack");
             Path mappings = root.resolve("out/mappings");
             soundWriter.write(packFile, mappings, List.of(), List.of(),
                     "00000000-0000-0000-0000-000000000001",
                     "00000000-0000-0000-0000-000000000002", "", 0);
             try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(packFile.toFile())) {
-                require(zip.getEntry("sounds/test/horn.ogg") != null, "sound file must be included in the Bedrock pack");
+                require(zip.getEntry("sounds/citizenguilds/rift_spawn.ogg") != null, "Rift horn file must be included in the Bedrock pack");
+                require(zip.getEntry("sounds/other/ambient.ogg") != null, "other mod sounds must also be included");
                 var definition = zip.getInputStream(zip.getEntry("sounds/sound_definitions.json")).readAllBytes();
                 String json = new String(definition, StandardCharsets.UTF_8);
-                require(json.contains("\"category\": \"neutral\""),
-                        "one-shot custom sounds should not be assigned to the music category");
+                JsonObject definitions = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("sound_definitions");
+                require("neutral".equals(definitions.getAsJsonObject("citizenguilds:rift_spawn").get("category").getAsString()),
+                        "Rift horn must bypass the Bedrock music category");
+                require(!definitions.getAsJsonObject("other:ambient").has("category"),
+                        "ordinary mod sounds must keep their default Bedrock category");
             }
             System.out.println("CitizenBedrock ModelResolverSelfTest: OK");
         } finally {
