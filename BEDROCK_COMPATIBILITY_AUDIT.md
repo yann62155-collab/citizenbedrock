@@ -142,18 +142,18 @@ Les autres rubriques sont ajoutées uniquement après vérification de leur comm
 
 - PackBuilder parcourt les répertoires `assets` des mods chargés.
 - PackWriter génère un `.mcpack` et les mappings Geyser d'objets/blocs.
-- Les icônes d'objets et les modèles de blocs simples sont convertis automatiquement.
+- Les icônes d'objets et les modèles de blocs sont convertis automatiquement lorsque leur structure est prise en charge : cubes pleins, cuboïdes partiels ou multiples sans rotation interne et avec textures communes par face.
 - Les textures de blocs animées verticales avec `.png.mcmeta` sont maintenant exportées en flipbooks Bedrock ; les durées variables sont représentées par répétition des frames.
 - Le bilan `pack/bedrock-build-report.json` compte les objets détectés/convertis, les états de blocs, les textures animées, les sons, les adaptations spéciales et le nombre de définitions de biomes auditées.\n- `pack/biome-compatibility.json` détaille chaque biome Java et propose un profil vanilla indicatif ; aucune suggestion n'est présentée comme une conversion active.
-- Les tests de régression couvrent les conditions multipart `AND`/`OR`, la priorité des variantes les plus spécifiques, les durées d'animation et l'export des sons.
+- Les tests de régression couvrent les conditions multipart `AND`/`OR`, la priorité des variantes les plus spécifiques, les durées d'animation, l'export des sons, les dalles partielles et les géométries à plusieurs cuboïdes.
 - DragonPack contient une adaptation spécifique des modèles/animations de dragons Ice and Fire.
 - GatePack contient une adaptation du portail de donjon de CitizenGuilds.
 - Les affiches disposent déjà d'une adaptation d'affichage.
 - La génération du pack ne couvre pas automatiquement tous les formats de modèles Java, les entités, les dimensions, les biomes, les particules ou les sons.
 
 Limites techniques relevées :
-- ModelResolver traite les blockstates `variants` (en choisissant la variante la plus spécifique), ainsi que les blockstates `multipart` simples avec conditions `AND`/`OR` imbriquées lorsqu'une seule pièce s'applique. Les assemblages multipart composés de plusieurs pièces restent exclus du rendu en cube plein afin de ne pas afficher une géométrie mensongère.
-- Les modèles de blocs complexes/non cubiques ne sont pas tous convertibles par le rendu de cubes actuel.
+- ModelResolver traite les blockstates `variants` (en choisissant la variante la plus spécifique), ainsi que les blockstates `multipart` simples avec conditions `AND`/`OR` imbriquées lorsqu'une seule pièce s'applique.
+- Les modèles d'un ou plusieurs cuboïdes sans rotation interne sont convertis lorsque les six faces utilisent les mêmes textures par direction. Les dalles, tapis, plaques de pression et trappes simples sont aussi reconnues via leurs parents vanilla. Les modèles qui changent de texture d'un cuboïde à l'autre, les assemblages multipart composés, les éléments pivotés, les clôtures complexes et les rendus spéciaux restent à adapter.
 - Terralith et Regions Unexplored nécessitent une stratégie de correspondance de biomes Bedrock, pas une simple copie de textures. Les biomes Java inconnus doivent rester sur le mécanisme de repli vanilla de Geyser : ajouter des identifiants de biomes Bedrock personnalisés au mapping Geyser n'est pas retenu sans tests clients spécifiques, car cela peut provoquer une déconnexion/crash lors du chargement des chunks.
 - Un pack de ressources Bedrock ne peut pas exécuter le code Java d'un mod. Les interactions, génération et comportements doivent être traduits côté serveur ou remplacés par des équivalents Bedrock.
 - Les sons doivent être déclarés dans le pack Bedrock et déclenchés par une adaptation serveur/client compatible ; copier uniquement les OGG ne suffit pas.
