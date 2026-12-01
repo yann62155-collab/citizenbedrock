@@ -41,6 +41,32 @@ public final class ModelResolverSelfTest {
                       }
                     }
                     """, StandardCharsets.UTF_8);
+            Files.writeString(blockstates.resolve("nested.json"), """
+                    {
+                      "multipart": [
+                        {
+                          "when": {
+                            "OR": [
+                              { "facing": "north" },
+                              { "AND": [ { "facing": "south" }, { "powered": "true" } ] }
+                            ]
+                          },
+                          "apply": [
+                            { "model": "test:block/cube", "y": 180 },
+                            { "model": "test:block/other", "y": 90 }
+                          ]
+                        }
+                      ]
+                    }
+                    """, StandardCharsets.UTF_8);
+            Files.writeString(blockstates.resolve("specific.json"), """
+                    {
+                      "variants": {
+                        "": { "model": "test:block/default" },
+                        "facing=north": { "model": "test:block/specific", "y": 90 }
+                      }
+                    }
+                    """, StandardCharsets.UTF_8);
 
             ModelResolver resolver = new ModelResolver(AssetIndex.of(List.of(root)));
             ModelResolver.Variant multipart = resolver.variant("test:single",
@@ -56,6 +82,19 @@ public final class ModelResolverSelfTest {
             ModelResolver.Variant classic = resolver.variant("test:variant",
                     Map.of("facing", "north", "powered", "true"));
             require(classic != null && classic.x() == 180, "classic variant parsing must remain supported");
+
+            ModelResolver.Variant nestedOr = resolver.variant("test:nested",
+                    Map.of("facing", "north", "powered", "false"));
+            require(nestedOr != null && nestedOr.y() == 180, "nested OR condition should match");
+            ModelResolver.Variant nestedAnd = resolver.variant("test:nested",
+                    Map.of("facing", "south", "powered", "true"));
+            require(nestedAnd != null, "nested AND condition should match");
+            require(resolver.variant("test:nested", Map.of("facing", "south", "powered", "false")) == null,
+                    "nested AND condition should reject partial matches");
+
+            ModelResolver.Variant specific = resolver.variant("test:specific", Map.of("facing", "north"));
+            require(specific != null && "test:block/specific".equals(specific.model()) && specific.y() == 90,
+                    "most-specific variant must win over the empty fallback");
             System.out.println("CitizenBedrock ModelResolverSelfTest: OK");
         } finally {
             try (var paths = Files.walk(root)) {
