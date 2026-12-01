@@ -213,21 +213,12 @@ public final class PackBuilder {
             PackWriter.Result result = writer.write(packFile, geyserFolder.resolve("custom_mappings"), items, slots,
                     ids.get("header").getAsString(), ids.get("module").getAsString(),
                     ids.has("hash") ? ids.get("hash").getAsString() : "", ids.has("version") ? ids.get("version").getAsInt() : 0);
-            boolean biomeMappingsInstalled = false;
-            try {
-                biomeMappingsInstalled = BiomeCompatibilityAudit.installGeyserMappings(root, geyserFolder);
-                if (biomeMappingsInstalled) {
-                    CitizenBedrock.LOGGER.info("[Citizen Bedrock] Correspondances de biomes personnalisés copiées dans Geyser/custom_mappings. Elles nécessitent une version Geyser intégrant la PR #6829.");
-                }
-            } catch (java.io.IOException biomeMappingError) {
-                CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Impossible d'installer les correspondances de biomes dans Geyser.", biomeMappingError);
-            }
             ids.addProperty("hash", result.hash());
             ids.addProperty("version", result.version());
             Files.createDirectories(idsFile.getParent());
             Files.writeString(idsFile, GSON.toJson(ids), StandardCharsets.UTF_8);
             writeBuildReport(root, assets, sorted.size(), moddedBlocks, moddedBlockStates,
-                    slots.size(), result, soundAudit, biomeDefinitions, biomeMappingsInstalled, dragons, gate);
+                    slots.size(), result, soundAudit, biomeDefinitions, dragons, gate);
 
             itemModels = cmds;
             dragonModels = dragons > 0;
@@ -246,8 +237,7 @@ public final class PackBuilder {
 
     private static void writeBuildReport(Path root, AssetIndex assets, int discoveredItems,
                                           int discoveredBlocks, int discoveredBlockStates, int uniqueBlockLooks,
-                                          PackWriter.Result result, SoundPack.Result soundAudit, int biomeDefinitions,
-                                          boolean biomeMappingsInstalled, int dragons, boolean gate) {
+                                          PackWriter.Result result, SoundPack.Result soundAudit, int biomeDefinitions, int dragons, boolean gate) {
         JsonObject report = new JsonObject();
         report.addProperty("status", "PACK_GENERATED_CLIENT_VALIDATION_REQUIRED");
         report.addProperty("generated_at_epoch_ms", System.currentTimeMillis());
@@ -275,10 +265,7 @@ public final class PackBuilder {
         report.addProperty("geyser_custom_biome_mappings_prepared", biomeDefinitions);
         report.addProperty("geyser_custom_biome_mapping_file", "pack/geyser-custom-biomes.json");
         report.addProperty("geyser_custom_biome_mapping_schema", "Geyser PR #6829 / format_version 1");
-        report.addProperty("geyser_custom_biome_mappings_installed_in_config", biomeMappingsInstalled);
         report.addProperty("geyser_custom_biome_mappings_active", false);
-        report.addProperty("geyser_custom_biome_mapping_activation_requirement",
-                "Geyser build integrating PR #6829 or an equivalent custom-biome mappings implementation; standard Geyser builds ignore this mapping type.");
         report.addProperty("resource_pack_version", result.version());
         report.addProperty("resource_pack_sha256_prefix", result.hash());
 
