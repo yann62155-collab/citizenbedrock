@@ -68,6 +68,9 @@ tasks.named('check') {
 }
 
 
+// Evaluate the extension project first so its Java plugin has registered the jar task.
+evaluationDependsOn(':geyser-extension')
+
 // Build and bundle the standalone Geyser extension into the server mod.
 tasks.named('processResources') {
     dependsOn(':geyser-extension:jar')
