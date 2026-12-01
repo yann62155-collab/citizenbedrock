@@ -20,20 +20,19 @@ Les joueurs console se connectent à `mc312.boxtoplay.com`, port `30040`.
 - `/citizenbedrock statut` : état du pont et joueurs console connectés.
 - `/citizenbedrock relancer` : redémarre le pont.
 
-## Intégrations Citizen
+## Intégrations Citizen sans navigateur
 
 ### CitizenCinematics
-- Le mod est détecté sans dépendance de compilation.
-- Les paquets de lancement/arrêt sont interceptés pour les joueurs Bedrock.
-- La console reçoit le titre de la cinématique et une adresse web synchronisée pour lire les images et le son du fichier `.cine`.
-- Ouvrir le port configuré par `portCinematiques` en **TCP** (valeur par défaut : `30087`) et renseigner `adressePublique`.
+- Le mod intercepte les événements de lancement et d'arrêt de CitizenCinematics.
+- Les joueurs Bedrock reçoivent uniquement des titres/sous-titres Minecraft natifs via Geyser.
+- Aucun serveur HTTP, lien, QR code, navigateur, lecture JPEG/Ogg ou port de cinématique n'est utilisé.
+- Limite actuelle : la vidéo .cine et la caméra cinématique complète ne sont pas reproduites sur Bedrock. Elles restent visibles uniquement sur les clients Java. Le titre natif sert d'annonce, pas de remplacement vidéo.
 
-### CitizenVoice — voix de proximité
-- Installer `citizenvoice.jar` sur le serveur et sur les clients Java.
-- CitizenVoice détecte automatiquement les joueurs Bedrock via `BedrockPlayers.isBedrock(UUID)`.
-- Les joueurs console/téléphone reçoivent le lien et le code de connexion dans le jeu, puis utilisent la page web avec leur micro.
-- La portée, le chuchotement et les appels privés restent gérés par CitizenVoice. Le mod Citizen Bedrock ne remplace pas le moteur audio.
-- Ouvrir le port TCP du site CitizenVoice (par défaut `30053`) et le rendre accessible en HTTPS pour le micro des navigateurs.
+### CitizenVoice
+- CitizenVoice reste natif pour les clients Java qui ont le mod.
+- Aucun serveur web vocal, lien, code, QR code ou navigateur n'est lancé ni envoyé.
+- Les clients Bedrock via Geyser ne disposent pas actuellement d'un client microphone/audio natif compatible : le vocal Bedrock est donc explicitement indisponible, plutôt que de les rediriger vers un site.
+- Les distances et le chuchotement continuent de fonctionner pour les clients Java équipés de CitizenVoice.
 
 ## Pour les autres mods Citizen
 `fr.citizen.bedrock.BedrockPlayers.isBedrock(player)` indique si un joueur est sur console.
