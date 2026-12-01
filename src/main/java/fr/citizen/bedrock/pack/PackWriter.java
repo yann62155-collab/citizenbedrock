@@ -468,12 +468,25 @@ public final class PackWriter {
         return key;
     }
 
+    /**
+     * Produit un identifiant Bedrock stable et limite les chemins de textures générés.
+     * Le suffixe SHA-256 évite les collisions entre noms longs partageant le même préfixe.
+     */
     public static String sanitize(String s) {
         StringBuilder sb = new StringBuilder();
         for (char c : s.toLowerCase(Locale.ROOT).toCharArray()) {
             sb.append((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' ? c : '_');
         }
-        return sb.toString();
+        String safe = sb.toString();
+        final int maxLength = 48;
+        if (safe.length() <= maxLength) return safe;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
+            String suffix = HexFormat.of().formatHex(digest).substring(0, 8);
+            return safe.substring(0, maxLength - suffix.length() - 1) + "_" + suffix;
+        } catch (Exception e) {
+            return safe.substring(0, maxLength);
+        }
     }
 
     private String hash(byte[]... extra) {
