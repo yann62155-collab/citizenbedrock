@@ -287,6 +287,29 @@ public final class ModelResolverSelfTest {
             require(elementRotated != null && elementRotated.cuboids().get(0).rotated()
                             && "z".equals(elementRotated.cuboids().get(0).rotation().axis()),
                     "single-axis Java element rotation should be parsed");
+            Files.writeString(blockModels.resolve("element_rescaled.json"), """
+                    {
+                      "textures": { "particle": "test:block/slab_side" },
+                      "elements": [{
+                        "from": [4, 4, 4], "to": [12, 12, 12],
+                        "rotation": { "origin": [8, 8, 8], "axis": "z", "angle": 22.5, "rescale": true },
+                        "faces": {
+                          "down": {"texture": "test:block/slab_side"},
+                          "up": {"texture": "test:block/slab_side"},
+                          "north": {"texture": "test:block/slab_side"},
+                          "south": {"texture": "test:block/slab_side"},
+                          "east": {"texture": "test:block/slab_side"},
+                          "west": {"texture": "test:block/slab_side"}
+                        }
+                      }]
+                    }
+                    """, StandardCharsets.UTF_8);
+            ModelResolver.BlockShape elementRescaled = new ModelResolver(AssetIndex.of(List.of(root))).blockShape("test:block/element_rescaled");
+            require(elementRescaled != null && elementRescaled.cuboids().get(0).rotation().rescale(),
+                    "Java element rescale flag should be parsed and retained");
+            require(elementRescaled.from()[0] < elementRotated.from()[0]
+                            && elementRescaled.to()[0] > elementRotated.to()[0],
+                    "rescale=true should expand transformed geometry bounds");
             require(elementRotated.from()[0] < 4 && elementRotated.to()[0] > 12,
                     "rotated element bounds should include the transformed corners");
             PackWriter geometryWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
@@ -336,6 +359,21 @@ public final class ModelResolverSelfTest {
                 require(rotatedJson.contains("\"pivot\"") && rotatedJson.contains("\"rotation\"")
                                 && rotatedJson.contains("22.5"),
                         "Bedrock geometry must retain the rotated element pivot and angle; generated JSON: " + rotatedJson);
+            PackWriter rescaledWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
+            rescaledWriter.write(root.resolve("out/rescaled.mcpack"), root.resolve("out/rescaled-mappings"), List.of(),
+                    List.of(new PackWriter.BlockSlot("minecraft:note_block",
+                            "instrument=harp,note=3,powered=false",
+                            new PackWriter.BlockLook(elementRescaled, 0, 0, 0, 1.0f))),
+                    "00000000-0000-0000-0000-000000000011",
+                    "00000000-0000-0000-0000-000000000012", "", 0);
+            try (java.util.zip.ZipFile rescaledZip = new java.util.zip.ZipFile(root.resolve("out/rescaled.mcpack").toFile())) {
+                String rescaledJson = new String(rescaledZip.getInputStream(rescaledZip.stream()
+                        .filter(entry -> entry.getName().startsWith("models/blocks/citizen_")
+                                && entry.getName().endsWith(".geo.json"))
+                        .findFirst().orElseThrow()).readAllBytes(), StandardCharsets.UTF_8);
+                require(rescaledJson.contains("\"size\"") && rescaledJson.contains("\"rotation\""),
+                        "rescaled Java elements must export adjusted dimensions and rotation to Bedrock");
+            }
             }
             }
 
