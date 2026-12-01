@@ -8,6 +8,7 @@ import fr.citizen.bedrock.CitizenBedrock;
 import fr.citizen.bedrock.bridge.BridgeManager;
 import fr.citizen.bedrock.floodgate.FloodgateCipher;
 import fr.citizen.bedrock.floodgate.FloodgateKey;
+import fr.citizen.bedrock.pack.PackWriter;
 import fr.citizen.bedrock.remap.ItemRemapper;
 import fr.citizen.bedrock.remap.RemapTables;
 import io.netty.buffer.Unpooled;
