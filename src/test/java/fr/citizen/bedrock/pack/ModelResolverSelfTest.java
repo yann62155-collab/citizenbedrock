@@ -244,7 +244,7 @@ public final class ModelResolverSelfTest {
                       }]
                     }
                     """, StandardCharsets.UTF_8);
-            ModelResolver.BlockShape uvRotated = resolver.blockShape("test:block/uv_rotated");
+            ModelResolver.BlockShape uvRotated = new ModelResolver(AssetIndex.of(List.of(root))).blockShape("test:block/uv_rotated");
             require(uvRotated != null && uvRotated.cuboids().get(0).uvRotations().get("up") == 90,
                     "Java face UV rotations should be retained for Bedrock geometry");
             PackWriter geometryWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
