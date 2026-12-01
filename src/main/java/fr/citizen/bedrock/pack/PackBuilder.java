@@ -250,6 +250,7 @@ public final class PackBuilder {
         report.addProperty("unique_supported_block_appearances", uniqueBlockLooks);
         report.addProperty("simple_partial_block_geometry_enabled", true);
         report.addProperty("single_axis_element_rotation_enabled", true);
+        report.addProperty("compatible_multipart_geometry_enabled", true);
         report.addProperty("rotated_element_rescale_supported", false);
         report.addProperty("mapped_block_states", result.blocks());
         report.addProperty("block_states_not_mapped_by_simple_geometry_converter",
