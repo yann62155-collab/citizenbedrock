@@ -191,10 +191,9 @@ public final class ModelResolver {
     // ------------------------------------------------------------------ blockstates
 
     /**
-     * Résout les variantes classiques et les blockstates multipart simples.
-     * Pour multipart, on ne convertit que les états ayant exactement une seule
-     * partie applicable : fusionner plusieurs modèles Java en un cube Bedrock
-     * plein donnerait une géométrie fausse pour les clôtures, plantes, câbles, etc.
+     * Résout une variante classique ou un état multipart à pièce unique.
+     * Les états composites sont exposés par variants() et ne sont fusionnés
+     * que lorsque les textures et rotations de toutes les pièces sont compatibles.
      */
     public Variant variant(String blockId, Map<String, String> props) {
         List<Variant> variants = variants(blockId, props);
