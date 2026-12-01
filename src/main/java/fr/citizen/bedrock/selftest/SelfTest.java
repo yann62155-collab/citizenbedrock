@@ -8,6 +8,7 @@ import fr.citizen.bedrock.CitizenBedrock;
 import fr.citizen.bedrock.bridge.BridgeManager;
 import fr.citizen.bedrock.floodgate.FloodgateCipher;
 import fr.citizen.bedrock.floodgate.FloodgateKey;
+import fr.citizen.bedrock.pack.PackWriter;
 import fr.citizen.bedrock.remap.ItemRemapper;
 import fr.citizen.bedrock.remap.RemapTables;
 import io.netty.buffer.Unpooled;
@@ -131,6 +132,13 @@ public final class SelfTest {
     }
 
     private static void execute(MinecraftServer server) throws Exception {
+        check(PackWriter.sanitize("short_name").equals("short_name"), "les identifiants courts restent inchangés");
+        String longName = "regions_unexplored_block_stripped_blue_bioshroom_stem_top";
+        String shortName = PackWriter.sanitize(longName);
+        check(shortName.length() <= 48 && shortName.equals(PackWriter.sanitize(longName)),
+                "les identifiants longs sont raccourcis de façon stable (" + shortName + ")");
+        check(!shortName.equals(PackWriter.sanitize(longName + "_other")),
+                "les noms longs proches ne collisionnent pas");
         // 1. Les classes modifiées doivent se charger (une erreur de mixin ferait échouer ici)
         for (String name : new String[]{
                 "net.minecraft.server.network.ServerHandshakePacketListenerImpl",
@@ -194,19 +202,7 @@ public final class SelfTest {
             BedrockContext.forceAny(false);
         }
 
-        // Page web des cinématiques (désactivée pour l'instant : port 30053 pris par Citizen Voix)
-        if (fr.citizen.bedrock.BedrockConfig.VALUES.portCinematiques > 0) {
-            try (java.net.Socket web = new java.net.Socket("127.0.0.1", fr.citizen.bedrock.BedrockConfig.VALUES.portCinematiques)) {
-                web.getOutputStream().write("GET /status HTTP/1.1\r\nHost: test\r\n\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                String reply = new String(web.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                check(reply.startsWith("HTTP/1.1 200") && reply.contains("\"playing\":false"), "page web des cinématiques en ligne");
-            }
-            try (java.net.Socket web = new java.net.Socket("127.0.0.1", fr.citizen.bedrock.BedrockConfig.VALUES.portCinematiques)) {
-                web.getOutputStream().write("GET / HTTP/1.1\r\nHost: test\r\n\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                String reply = new String(web.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                check(reply.contains("Cinématiques du Royaume"), "page web servie");
-            }
-        }
+        // Aucun serveur web de cinématiques : le test vérifie les événements natifs via le bridge.
 
         // 4. Connexion d'un faux joueur console sur le vrai serveur (poignée de main, login, configuration, jeu)
         server.submit(() -> {

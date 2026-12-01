@@ -1,5 +1,7 @@
 package fr.citizen.bedrock.pack;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import javax.imageio.ImageIO;
 import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
@@ -9,6 +11,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -42,6 +45,75 @@ public final class Images {
                 return null;
             }
         });
+    }
+
+    /** A Java vertical animation sheet and its Bedrock flipbook frame sequence. */
+    public record Animation(BufferedImage sheet, int ticksPerFrame, List<Integer> frames) {
+    }
+
+    /**
+     * Reads a Java animated texture without flattening it to the first frame.
+     * Variable frame times are expanded into repeated Bedrock frames using their
+     * greatest common divisor, bounded to avoid pathological pack sizes.
+     */
+    public Animation animation(String tex) {
+        String n = ModelResolver.norm(tex);
+        JsonObject meta = assets.json(ModelResolver.texturePath(n) + ".mcmeta");
+        if (meta == null || !meta.has("animation") || !meta.get("animation").isJsonObject()) return null;
+        byte[] imageBytes = assets.read(ModelResolver.texturePath(n));
+        if (imageBytes == null) return null;
+        try {
+            BufferedImage raw = ImageIO.read(new ByteArrayInputStream(imageBytes));
+            if (raw == null || raw.getHeight() <= raw.getWidth() || raw.getHeight() % raw.getWidth() != 0) return null;
+            int frameCount = raw.getHeight() / raw.getWidth();
+            JsonObject animation = meta.getAsJsonObject("animation");
+            int defaultTime = animation.has("frametime") ? Math.max(1, animation.get("frametime").getAsInt()) : 1;
+            List<int[]> sourceFrames = new ArrayList<>();
+            if (animation.has("frames") && animation.get("frames").isJsonArray()) {
+                for (JsonElement element : animation.getAsJsonArray("frames")) {
+                    int index;
+                    int time = defaultTime;
+                    if (element.isJsonPrimitive()) index = element.getAsInt();
+                    else if (element.isJsonObject()) {
+                        JsonObject frame = element.getAsJsonObject();
+                        if (!frame.has("index")) continue;
+                        index = frame.get("index").getAsInt();
+                        if (frame.has("time")) time = Math.max(1, frame.get("time").getAsInt());
+                    } else continue;
+                    if (index >= 0 && index < frameCount) sourceFrames.add(new int[]{index, time});
+                }
+            } else {
+                for (int i = 0; i < frameCount; i++) sourceFrames.add(new int[]{i, defaultTime});
+            }
+            if (sourceFrames.isEmpty()) return null;
+            int gcd = 0;
+            for (int[] frame : sourceFrames) gcd = gcd(gcd, frame[1]);
+            gcd = Math.max(1, gcd);
+            List<Integer> bedrockFrames = new ArrayList<>();
+            for (int[] frame : sourceFrames) {
+                int repeats = frame[1] / gcd;
+                if (bedrockFrames.size() + repeats > 512) {
+                    // Fall back to the source order if an unusual animation would explode the flipbook.
+                    bedrockFrames.clear();
+                    for (int[] fallback : sourceFrames) bedrockFrames.add(fallback[0]);
+                    gcd = defaultTime;
+                    break;
+                }
+                for (int i = 0; i < repeats; i++) bedrockFrames.add(frame[0]);
+            }
+            return new Animation(toArgb(raw), gcd, List.copyOf(bedrockFrames));
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static int gcd(int a, int b) {
+        while (b != 0) {
+            int r = a % b;
+            a = b;
+            b = r;
+        }
+        return Math.abs(a);
     }
 
     public static BufferedImage toArgb(BufferedImage img) {

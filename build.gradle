@@ -13,6 +13,11 @@ repositories {
     mavenCentral()
 }
 
+dependencies {
+    // The standalone regression harness loads ModelResolver, which uses Gson from Minecraft.
+    testImplementation 'com.google.code.gson:gson:2.11.0'
+}
+
 neoForge {
     version = project.neo_version
 
@@ -42,5 +47,49 @@ processResources {
     inputs.property 'version', project.version
     filesMatching('META-INF/neoforge.mods.toml') {
         expand version: project.version
+    }
+}
+
+tasks.register('modelResolverSelfTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'fr.citizen.bedrock.pack.ModelResolverSelfTest'
+}
+
+tasks.register('packWriterSelfTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'fr.citizen.bedrock.pack.PackWriterSelfTest'
+}
+
+tasks.register('entityModelCompatibilityAuditSelfTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'fr.citizen.bedrock.pack.EntityModelCompatibilityAuditSelfTest'
+}
+
+tasks.register('geckoLibEntityPackSelfTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'fr.citizen.bedrock.pack.GeckoLibEntityPackSelfTest'
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('modelResolverSelfTest')
+    dependsOn tasks.named('packWriterSelfTest')
+    dependsOn tasks.named('entityModelCompatibilityAuditSelfTest')
+    dependsOn tasks.named('geckoLibEntityPackSelfTest')
+}
+
+
+// Evaluate the extension project first so its Java plugin has registered the jar task.
+evaluationDependsOn(':geyser-extension')
+
+// Build and bundle the standalone Geyser extension into the server mod.
+tasks.named('processResources') {
+    dependsOn(':geyser-extension:jar')
+    from(project(':geyser-extension').tasks.named('jar')) {
+        into 'META-INF/citizenbedrock'
+        rename { 'citizen-cinematics-geyser.jar' }
     }
 }

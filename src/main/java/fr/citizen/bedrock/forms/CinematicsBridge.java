@@ -9,11 +9,15 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
- * Cinématiques (mod citizencinematics) : une console ne peut pas lire la vidéo du mod.
- * Pendant la cinématique, le joueur console voit son titre en grand à l'écran, puis l'affichage
- * disparaît quand la cinématique se termine.
+ * Adaptation native et honnête des événements CitizenCinematics pour Bedrock.
+ *
+ * Les clients Bedrock reçoivent uniquement des paquets Java standard que Geyser sait
+ * traduire (titres/sous-titres). Le flux vidéo .cine (JPEG/Ogg) n'est plus exposé via
+ * un site web. La lecture vidéo et la caméra cinématique complète restent réservées
+ * aux clients Java tant qu'un protocole Bedrock natif compatible n'est pas disponible.
  */
 public final class CinematicsBridge {
     private static final String OFFER = "fr.citizen.cinematics.network.OfferVideoPayload";
@@ -22,11 +26,11 @@ public final class CinematicsBridge {
     private CinematicsBridge() {
     }
 
-    /** Paquets à envoyer à la console à la place, ou null si ce n'est pas un message de cinématique. */
-    public static List<Packet<?>> translate(CustomPacketPayload payload) {
+    /** Traduit l'événement en affichage natif Bedrock, ou renvoie null si non concerné. */
+    public static List<Packet<?>> translate(CustomPacketPayload payload, UUID playerId) {
         String type = payload.getClass().getName();
         if (type.equals(STOP)) {
-            fr.citizen.bedrock.web.CinemaPage.stopped();
+            fr.citizen.bedrock.bridge.BedrockCameraBridge.reset(playerId);
             return List.of(new ClientboundClearTitlesPacket(true));
         }
         if (type.equals(OFFER)) {
@@ -34,16 +38,13 @@ public final class CinematicsBridge {
                 boolean play = (boolean) payload.getClass().getMethod("play").invoke(payload);
                 if (!play) return List.of();
                 String name = String.valueOf(payload.getClass().getMethod("name").invoke(payload));
-                String sha = String.valueOf(payload.getClass().getMethod("sha256").invoke(payload));
-                fr.citizen.bedrock.web.CinemaPage.started(sha, name);
                 String title = name.replaceAll("\\.[A-Za-z0-9]{2,4}$", "").replace('_', ' ');
                 return List.of(
                         new ClientboundSetTitlesAnimationPacket(20, 20 * 60 * 30, 20),
                         new ClientboundSetTitleTextPacket(Component.literal("§6§l" + title)),
                         new ClientboundSetSubtitleTextPacket(Component.literal(
-                                fr.citizen.bedrock.web.WebServer.running()
-                                        ? "§eÀ regarder sur : §f" + fr.citizen.bedrock.web.WebServer.address()
-                                        : "§eCinématique en cours (visible sur PC)")));
+                                "§eVersion Bedrock : annonce native — vidéo/caméra complète non disponible"))
+                );
             } catch (ReflectiveOperationException | RuntimeException e) {
                 return List.of();
             }

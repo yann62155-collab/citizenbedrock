@@ -83,6 +83,15 @@ public final class CitizenExtrasBridge {
                     player.server.execute(() -> BedrockForms.simple("Statues guides", text).button("Fermer").send(player));
                     return true;
                 }
+                case "citizenguilds:guild_state" -> {
+                    JsonObject snapshot = JsonParser.parseString((String) get(payload, "json")).getAsJsonObject();
+                    player.server.execute(() -> guildHome(player, snapshot));
+                    return true;
+                }
+                case "citizenguilds:rift_sky_state" -> {
+                    RiftSkyBedrockBridge.setActive((boolean) get(payload, "active"));
+                    return true;
+                }
                 default -> {
                     return false;
                 }
@@ -210,28 +219,22 @@ public final class CitizenExtrasBridge {
     // =====================================================================
 
     public static void openGuild(ServerPlayer player) {
-        JsonObject g;
-        try {
-            Class<?> net = Class.forName("fr.citizen.guilds.GuildNetwork");
-            Method m = net.getDeclaredMethod("createSnapshot", ServerPlayer.class);
-            m.setAccessible(true);
-            g = JsonParser.parseString((String) m.invoke(null, player)).getAsJsonObject();
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            CitizenBedrock.LOGGER.error("[Citizen Bedrock] Guilde illisible", e);
-            player.sendSystemMessage(Component.literal("§cMenu des guildes indisponible, utilise /guild."));
-            return;
-        }
+        guildAction(player, "refresh", "");
+    }
+
+    private static void guildHome(ServerPlayer player, JsonObject g) {
         List<String> labels = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
         StringBuilder text = new StringBuilder();
+        if (g.has("notice")) text.append((bool(g, "noticeOk") ? "§a" : "§c") + str(g, "notice") + "§r\n\n");
 
         if (bool(g, "hasInvitation")) {
             text.append("§eInvitation de la guilde §f").append(str(g, "invitationGuild"))
                     .append(" §7(").append(num(g, "invitationGuildMembers")).append(" membre(s))§r\n\n");
             labels.add("§2Accepter l'invitation");
-            actions.add(() -> run(player, "guild accept"));
+            actions.add(() -> guildAction(player, "accept", ""));
             labels.add("§4Refuser l'invitation");
-            actions.add(() -> run(player, "guild refuse"));
+            actions.add(() -> guildAction(player, "refuse", ""));
         }
 
         if (!bool(g, "hasGuild")) {
@@ -240,7 +243,7 @@ public final class CitizenExtrasBridge {
             actions.add(() -> BedrockForms.custom("Fonder une guilde").input("Nom de la guilde", "Les Lames d'Argent", "")
                     .onSubmit(v -> {
                         String name = safe(v.isEmpty() ? "" : v.get(0));
-                        if (!name.isEmpty()) run(player, "guild create \"" + name + "\"");
+                        if (!name.isEmpty()) guildAction(player, "create", name);
                     }).send(player));
         } else {
             boolean manage = bool(g, "canManage");
@@ -266,7 +269,7 @@ public final class CitizenExtrasBridge {
                 actions.add(() -> BedrockForms.custom("Recruter").input("Numéro de hibou du joueur", "12", "")
                         .onSubmit(v -> {
                             String n = (v.isEmpty() ? "" : v.get(0)).replaceAll("[^0-9]", "");
-                            if (!n.isEmpty()) run(player, "guild invite " + n);
+                            if (!n.isEmpty()) guildAction(player, "invite", n);
                         }).send(player));
             }
             if (leader) {
@@ -274,19 +277,23 @@ public final class CitizenExtrasBridge {
                 actions.add(() -> BedrockForms.custom("Renommer la guilde").input("Nouveau nom", "", str(g, "name"))
                         .onSubmit(v -> {
                             String name = safe(v.isEmpty() ? "" : v.get(0));
-                            if (!name.isEmpty()) run(player, "guild rename \"" + name + "\"");
+                            if (!name.isEmpty()) guildAction(player, "rename", name);
                         }).send(player));
             }
             labels.add("§4Quitter la guilde");
-            actions.add(() -> confirm(player, "Quitter " + str(g, "name") + " ?", () -> run(player, "guild leave")));
+            actions.add(() -> confirm(player, "Quitter " + str(g, "name") + " ?", () -> guildAction(player, "leave", "")));
             if (leader) {
                 labels.add("§4Dissoudre la guilde");
-                actions.add(() -> confirm(player, "Dissoudre définitivement " + str(g, "name") + " ?", () -> run(player, "guild disband")));
+                actions.add(() -> confirm(player, "Dissoudre définitivement " + str(g, "name") + " ?", () -> guildAction(player, "disband", "")));
             }
         }
         labels.add("Classements");
-        actions.add(() -> BedrockForms.simple("Classements", "").button("Dépôts").button("Donjons")
-                .onClick(i -> run(player, i == 0 ? "guild top" : "guild top dungeons")).send(player));
+        actions.add(() -> BedrockForms.simple("Classements", "§7Classements publics des guildes.")
+                .button("Dépôts").button("Donjons")
+                .onClick(i -> {
+                    if (i == 0) run(player, "guild top");
+                    else if (i == 1) run(player, "guild top dungeons");
+                }).send(player));
         labels.add("Toutes les guildes");
         actions.add(() -> {
             StringBuilder list = new StringBuilder();
@@ -297,10 +304,6 @@ public final class CitizenExtrasBridge {
             BedrockForms.simple("Guildes du royaume", list.length() == 0 ? "§7Aucune guilde." : list.toString().trim())
                     .button("§8« Retour").onClick(i -> openGuild(player)).send(player);
         });
-        if (bool(g, "isAdmin")) {
-            labels.add("§8Administration");
-            actions.add(() -> run(player, "guild admin list"));
-        }
         BedrockForms.Simple form = BedrockForms.simple("Guilde", text.toString());
         for (String l : labels) form.button(l);
         form.onClick(i -> actions.get(i).run()).send(player);
@@ -325,11 +328,12 @@ public final class CitizenExtrasBridge {
                 return;
             }
             String name = str(m, "name");
+            String memberUuid = str(m, "uuid");
             BedrockForms.simple(name, "§7Rôle : §f" + role(str(m, "role")))
                     .button("Promouvoir / rétrograder").button("§4Exclure").button("§8« Retour")
                     .onClick(j -> {
-                        if (j == 0) run(player, "guild promote " + name);
-                        else if (j == 1) confirm(player, "Exclure " + name + " ?", () -> run(player, "guild kick " + name));
+                        if (j == 0) guildAction(player, "promote", memberUuid);
+                        else if (j == 1) confirm(player, "Exclure " + name + " ?", () -> guildAction(player, "kick", memberUuid));
                         else guildMembers(player, g);
                     }).send(player);
         }).send(player);
@@ -345,14 +349,14 @@ public final class CitizenExtrasBridge {
         form.button("§8« Retour");
         form.onClick(i -> {
             if (i == 0) {
-                run(player, "guild deposit");
+                guildAction(player, "deposit", "");
             } else if (i <= items.size()) {
                 JsonObject it = items.get(i - 1);
                 BedrockForms.custom("Retirer " + str(it, "name"))
                         .input("Quantité (max " + num(it, "count") + ")", "", String.valueOf(num(it, "count")))
                         .onSubmit(v -> {
                             String q = (v.isEmpty() ? "" : v.get(0)).replaceAll("[^0-9]", "");
-                            run(player, "guild withdraw " + num(it, "slot") + " " + (q.isEmpty() ? "1" : q));
+                            guildAction(player, "withdraw", num(it, "slot") + ":" + (q.isEmpty() ? "1" : q));
                         }).send(player);
             } else {
                 openGuild(player);
@@ -450,6 +454,11 @@ public final class CitizenExtrasBridge {
         BedrockForms.modal("Confirmation", question, "Confirmer", "Annuler").onAnswer(ok -> {
             if (ok) yes.run();
         }).send(player);
+    }
+
+    private static void guildAction(ServerPlayer player, String action, String argument) {
+        PayloadInvoker.invoke(player, "fr.citizen.guilds.GuildNetwork$Request",
+                new Class<?>[]{String.class, String.class}, action, argument == null ? "" : argument);
     }
 
     private static void run(ServerPlayer player, String command) {

@@ -47,12 +47,18 @@ public final class CitizenBedrock {
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onLogin);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer player && BedrockPlayers.isBedrock(player)) {
+                fr.citizen.bedrock.forms.CitizenNotebook.ensure(player);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(this::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer sp && BedrockPlayers.isBedrock(sp)) {
                 fr.citizen.bedrock.forms.QuickMenu.tick(sp);
                 ConsoleMounts.tick(sp);
                 fr.citizen.bedrock.forms.PosterBridge.tick(sp);
+                fr.citizen.bedrock.forms.RiftSkyBedrockBridge.tick(sp);
             }
         });
         NeoForge.EVENT_BUS.addListener(this::onRightClickItem);
@@ -62,7 +68,6 @@ public final class CitizenBedrock {
     private void onServerStarted(ServerStartedEvent event) {
         RemapTables.build();
         BridgeManager.start(event.getServer());
-        fr.citizen.bedrock.web.WebServer.start();
         if (SelfTest.ENABLED) {
             SelfTest.run(event.getServer());
         }
@@ -70,7 +75,6 @@ public final class CitizenBedrock {
 
     private void onServerStopping(ServerStoppingEvent event) {
         BridgeManager.stop();
-        fr.citizen.bedrock.web.WebServer.stop();
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
@@ -82,6 +86,7 @@ public final class CitizenBedrock {
             BedrockSession session = BedrockSession.get(player.connection.getConnection());
             if (session != null) {
                 BedrockPlayers.add(player.getUUID(), session);
+                fr.citizen.bedrock.forms.CitizenNotebook.ensure(player);
                 LOGGER.info("[Citizen Bedrock] {} s'est connecté depuis {} (gamertag {}).",
                         player.getGameProfile().getName(), session.data().deviceName(), session.data().username());
             }
@@ -103,6 +108,7 @@ public final class CitizenBedrock {
     private void onRightClickItem(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!BedrockPlayers.isBedrock(player)) return;
+        if (fr.citizen.bedrock.forms.CitizenNotebook.handle(player, event)) return;
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem());
         if (id.toString().equals("iceandfire:bestiary")) {
             fr.citizen.bedrock.forms.BestiaryBridge.open(player, event.getItemStack());

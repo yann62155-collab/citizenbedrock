@@ -38,6 +38,11 @@ public final class EntitySubstitutes {
             }
         }
         if (!(entity instanceof LivingEntity)) {
+            // Le cristal n'est qu'un transport Geyser : le pack Bedrock remplace entièrement son apparence
+            // par le modèle animé des anneaux dorés du Rift. Si le pack ne peut pas être généré, on le masque.
+            if (key.toString().equals("citizenguilds:rift_mechanism")) {
+                return fr.citizen.bedrock.pack.PackBuilder.hasRiftModel() ? EntityType.END_CRYSTAL : null;
+            }
             // portail 3D des donjons de guilde : apparence fournie par le pack console (sur le crâne de wither)
             if (key.toString().equals("citizenguilds:dungeon_gate_visual") && fr.citizen.bedrock.pack.PackBuilder.hasGateModel()) {
                 return EntityType.WITHER_SKULL;
@@ -92,8 +97,34 @@ public final class EntitySubstitutes {
      */
     @Nullable
     private static EntityType<?> specialCreature(Entity entity, ResourceLocation key) {
-        String path = key.getPath();
+        String path = key.getPath().toLowerCase(Locale.ROOT);
         String cls = entity.getClass().getName().toLowerCase(Locale.ROOT);
+        // Certains mods enregistrent leurs entités sous un identifiant générique :
+        // la classe réelle complète est donc aussi utilisée pour reconnaître l'espèce.
+        String identity = (path + " " + cls).replace('-', '_').replace(' ', '_');
+
+        // Mutant Monsters : garder une silhouette vanilla reconnaissable plutôt qu'un zombie générique.
+        if (identity.contains("mutant_creeper")) return EntityType.CREEPER;
+        if (identity.contains("mutant_skeleton")) return EntityType.SKELETON;
+        if (identity.contains("mutant_zombie")) return EntityType.ZOMBIE;
+        if (identity.contains("mutant_enderman")) return EntityType.ENDERMAN;
+        if (identity.contains("mutant_snow") || identity.contains("mutant_snow_golem")) return EntityType.SNOW_GOLEM;
+
+        // Faune des mods : silhouettes les plus proches disponibles sans modèle Bedrock dédié.
+        if (containsAny(identity, "elephant", "mammoth", "mastodon")) return EntityType.CAMEL;
+        if (identity.contains("giraffe")) return EntityType.HORSE;
+        if (containsAny(identity, "hippo", "hippopotamus")) return EntityType.RAVAGER;
+        if (containsAny(identity, "lion", "tiger", "leopard", "panther", "bear", "jaguar", "cheetah", "lynx"))
+            return EntityType.POLAR_BEAR;
+        if (containsAny(identity, "bison", "buffalo", "ox", "yak", "aurochs")) return EntityType.COW;
+        if (containsAny(identity, "beaver", "raccoon", "badger", "skunk", "otter", "wolverine"))
+            return EntityType.FOX;
+        if (containsAny(identity, "deer", "antelope", "gazelle", "moose", "elk", "reindeer"))
+            return EntityType.GOAT;
+        if (containsAny(identity, "ostrich", "emu", "cassowary")) return EntityType.STRIDER;
+        if (containsAny(identity, "flamingo", "crane", "stork", "heron", "pelican")) return EntityType.CHICKEN;
+        if (containsAny(identity, "shark", "whale", "orca", "dolphin", "narwhal", "sperm_whale"))
+            return EntityType.DOLPHIN;
         if (isDragon(entity)) return EntityType.ENDER_DRAGON;
         if (path.contains("hippogryph") || path.contains("amphithere") || path.contains("stymphalian")) return EntityType.PHANTOM;
         if (path.contains("hippocampus")) return EntityType.DOLPHIN;
@@ -109,6 +140,11 @@ public final class EntitySubstitutes {
         if (cls.contains("dread") && (path.contains("horse"))) return EntityType.SKELETON_HORSE;
         if (cls.contains("dread")) return path.contains("lich") ? EntityType.STRAY : EntityType.WITHER_SKELETON;
         return null;
+    }
+
+    private static boolean containsAny(String value, String... tokens) {
+        for (String token : tokens) if (value.contains(token)) return true;
+        return false;
     }
 
     /** Type (1 feu, 2 glace, 3 foudre) * 4 + couleur (variante 0..3) d'un dragon d'Ice and Fire. */
