@@ -3,7 +3,6 @@ package fr.citizen.bedrock.pack;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import fr.citizen.bedrock.CitizenBedrock;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -45,7 +44,6 @@ public final class SoundPack {
                     String sourcePath = "assets/" + soundNamespace + "/sounds/" + soundName + ".ogg";
                     byte[] audio = assets.read(sourcePath);
                     if (audio == null) {
-                        CitizenBedrock.LOGGER.debug("[Citizen Bedrock] Son Java ignoré (fichier OGG absent) : {}:{}", namespace, event.getKey());
                         continue;
                     }
                     String bedrockPath = "sounds/" + soundNamespace + "/" + soundName + ".ogg";
