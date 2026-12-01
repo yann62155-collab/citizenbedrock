@@ -95,6 +95,8 @@ Analyse des définitions audio Java de l'archive : 602 événements déclarés, 
 
 ## Commandes joueur vérifiées dans les sources des mods
 
+Le pont Hibou Postal a été aligné sur le payload réel de la version source : `OpenOwlery.contacts` (et non `directory`). Les envois réutilisent les payloads `SendLetter` et `SendParcel` enregistrés par le mod.
+
 - **Citizen Economy** : `/ceconomy bank`, `/ceconomy company`, `/ceconomy create` et `/ceconomy announcements` sont documentées dans `docs/COMMANDES.md`. La commande `/ceconomy web` n'y est pas documentée : elle a donc été retirée du cahier. Les branches `admin`, `treasury` et les outils staff sont exclues.
 - **Citizen Quêtes** : `/quete` et `/quete abandonner`. La racine `/quetes` est réservée OP et n'est pas ajoutée.
 - **Citizen Medical** : `/medical` affiche son propre état. `examiner` et `soigner` dépendent du rôle médecin ; les commandes de blessure, guérison globale, hôpital et rechargement sont réservées OP.
@@ -105,7 +107,7 @@ Analyse des définitions audio Java de l'archive : 602 événements déclarés, 
 - **Citizen Voix** : `/voix` génère/renvoie un code vocal au joueur ; l'ouverture de la page web dépend du service vocal et de son URL configurée.
 - **Citizen Craft** : le cahier ouvre un livre de recettes Bedrock construit à partir des recettes réellement enregistrées par le serveur.
 
-Les actions `/historique` et `/ceconomy web` ont été retirées du cahier car elles n'étaient pas confirmées par les documents de commandes consultés.
+`/historique` est une commande native de CitizenBedrock (historique des 150 derniers messages) et reste proposée aux joueurs console. Seule l'action `/ceconomy web` a été retirée, car elle n'est pas documentée dans `citizeneconomy/docs/COMMANDES.md`.
 - **Citizen Vote** : `/vote`, `/vote verifier`, `/vote top`, `/vote stats`. Toute la branche `/vote admin` est exclue.
 - **Citizen Factions** : `/factions` ouvre l'interface joueur ; les sous-commandes `/factions admin` sont protégées par `Admins::is`. Les contrôles de faction et de grade sont aussi revérifiés dans l'interface.
 - **Citizen Voice** : `/voix` est la commande joueur ; les sous-commandes statut/code/voir/déconnecter/recharger sont réservées au staff.
