@@ -39,10 +39,10 @@ public final class PackWriter {
         }
     }
 
-    /** Apparence d'un bloc plein moddé. */
-    public record BlockLook(ModelResolver.CubeFaces faces, int rotX, int rotY, int light, float hardness) {
+    /** Apparence et géométrie d'un bloc moddé. */
+    public record BlockLook(ModelResolver.BlockShape shape, int rotX, int rotY, int light, float hardness) {
         public String key() {
-            return faces.key() + rotX + "," + rotY + "," + light + "," + Math.round(hardness * 10);
+            return shape.key() + rotX + "," + rotY + "," + light + "," + Math.round(hardness * 10);
         }
     }
 
@@ -234,12 +234,14 @@ public final class PackWriter {
     }
 
     private JsonObject blockComponents(BlockLook look) {
+        ModelResolver.CubeFaces faces = look.shape().faces();
+        boolean partialGeometry = !look.shape().fullCube();
         JsonObject materials = new JsonObject();
         String common = null;
         boolean allSame = true;
         Map<String, String> keys = new LinkedHashMap<>();
         for (String face : ModelResolver.FACES) {
-            String key = terrainTexture(look.faces().textures().get(face), look.faces().tinted().contains(face));
+            String key = terrainTexture(faces.textures().get(face), faces.tinted().contains(face), partialGeometry);
             if (key == null) return null;
             keys.put(face, key);
             if (common == null) common = key;
@@ -258,10 +260,16 @@ public final class PackWriter {
         }
         JsonObject o = new JsonObject();
         o.add("material_instances", materials);
-        // le bloc vanilla réservé peut être sans collision (fil de redstone) : on force un cube plein
+        if (partialGeometry) {
+            String geometry = geometryIdentifier(look);
+            o.addProperty("geometry", geometry);
+            addBlockGeometry(look, geometry);
+        }
+        double[] from = look.shape().from();
+        double[] to = look.shape().to();
         JsonObject box = new JsonObject();
-        box.add("origin", array(-8, 0, -8));
-        box.add("size", array(16, 16, 16));
+        box.add("origin", array(from[0] - 8, from[1], from[2] - 8));
+        box.add("size", array(to[0] - from[0], to[1] - from[1], to[2] - from[2]));
         o.add("collision_box", box);
         o.add("selection_box", box.deepCopy());
         if (look.light() > 0) o.addProperty("light_emission", Math.min(15, look.light()));
@@ -276,6 +284,66 @@ public final class PackWriter {
         return o;
     }
 
+    private static String geometryIdentifier(BlockLook look) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(look.shape().key().getBytes(StandardCharsets.UTF_8));
+            return "geometry.citizen.blocks." + HexFormat.of().formatHex(digest).substring(0, 16);
+        } catch (Exception e) {
+            return "geometry.citizen.blocks." + Integer.toUnsignedString(look.shape().key().hashCode(), 36);
+        }
+    }
+
+    /** Écrit une géométrie Bedrock à un cuboïde pour les formes simples non cubiques. */
+    private void addBlockGeometry(BlockLook look, String identifier) {
+        String fileId = identifier.substring(identifier.lastIndexOf('.') + 1);
+        JsonObject description = new JsonObject();
+        description.addProperty("identifier", identifier);
+        description.addProperty("texture_width", 16);
+        description.addProperty("texture_height", 16);
+        description.addProperty("visible_bounds_width", 2);
+        description.addProperty("visible_bounds_height", 2);
+        description.add("visible_bounds_offset", array(0, 1, 0));
+
+        double[] from = look.shape().from();
+        double[] to = look.shape().to();
+        JsonObject cube = new JsonObject();
+        cube.add("origin", array(from[0] - 8, from[1], from[2] - 8));
+        cube.add("size", array(to[0] - from[0], to[1] - from[1], to[2] - from[2]));
+        JsonObject uv = new JsonObject();
+        uv.add("down", uvFace(from[0], 16 - to[2], to[0], 16 - from[2]));
+        uv.add("up", uvFace(from[0], from[2], to[0], to[2]));
+        uv.add("north", uvFace(16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1]));
+        uv.add("south", uvFace(from[0], 16 - to[1], to[0], 16 - from[1]));
+        uv.add("west", uvFace(from[2], 16 - to[1], to[2], 16 - from[1]));
+        uv.add("east", uvFace(16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1]));
+        cube.add("uv", uv);
+
+        JsonObject bone = new JsonObject();
+        bone.addProperty("name", "root");
+        bone.add("pivot", array(0, 0, 0));
+        JsonArray cubes = new JsonArray();
+        cubes.add(cube);
+        bone.add("cubes", cubes);
+        JsonArray bones = new JsonArray();
+        bones.add(bone);
+        JsonObject geometry = new JsonObject();
+        geometry.add("description", description);
+        geometry.add("bones", bones);
+        JsonArray geometries = new JsonArray();
+        geometries.add(geometry);
+        JsonObject root = new JsonObject();
+        root.addProperty("format_version", "1.12.0");
+        root.add("minecraft:geometry", geometries);
+        files.put("models/blocks/citizen_" + fileId + ".geo.json", GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static JsonObject uvFace(double u1, double v1, double u2, double v2) {
+        JsonObject face = new JsonObject();
+        face.add("uv", array(Math.min(u1, u2), Math.min(v1, v2)));
+        face.add("uv_size", array(Math.abs(u2 - u1), Math.abs(v2 - v1)));
+        return face;
+    }
+
     private static JsonObject material(String texture, String method) {
         JsonObject m = new JsonObject();
         m.addProperty("texture", texture);
@@ -285,14 +353,31 @@ public final class PackWriter {
         return m;
     }
 
-    /** Copie une texture de bloc dans le pack (teinte appliquée si besoin) et renvoie sa clé terrain_texture. */
+    /** Copie une texture de bloc dans le pack (teinte appliquée si besoin). */
     private String terrainTexture(String tex, boolean tinted) {
+        return terrainTexture(tex, tinted, false);
+    }
+
+    /**
+     * Les géométries Bedrock simples utilisent un repère UV 16x16.
+     * Pour ces seules formes, on normalise donc l'image au format 16x16 ;
+     * les textures des cubes classiques conservent leur résolution d'origine.
+     */
+    private String terrainTexture(String tex, boolean tinted, boolean normalize16) {
         String n = ModelResolver.norm(tex);
-        String key = "citizen_" + sanitize(n.replace(':', '_')) + (tinted ? "_tint" : "");
+        String key = "citizen_" + sanitize(n.replace(':', '_')) + (tinted ? "_tint" : "") + (normalize16 ? "_shape16" : "");
         if (terrainKeys.containsKey(key)) return key;
-        Images.Animation animation = images.animation(n);
+        Images.Animation animation = normalize16 ? null : images.animation(n);
         BufferedImage img = animation == null ? images.texture(n) : animation.sheet();
         if (img == null) return null;
+        if (normalize16 && (img.getWidth() != 16 || img.getHeight() != 16)) {
+            BufferedImage scaled = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+            java.awt.Graphics2D g = scaled.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.drawImage(img, 0, 0, 16, 16, null);
+            g.dispose();
+            img = scaled;
+        }
         if (tinted) img = Images.tint(img, Images.FOLIAGE);
         String path = "textures/citizen/blocks/" + key.substring("citizen_".length());
         files.put(path + ".png", Images.png(img));
