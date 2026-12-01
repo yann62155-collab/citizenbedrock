@@ -250,6 +250,43 @@ public final class PackBuilder {
         report.addProperty("citizen_guild_portal_model", gate);
         report.addProperty("resource_pack_version", result.version());
         report.addProperty("resource_pack_sha256_prefix", result.hash());
+
+        // Inventaire détaillé des ressources réellement retenues par l'index d'assets.
+        // Il sert à mesurer les familles présentes, sans prétendre qu'elles sont toutes converties.
+        Map<String, Integer> assetsByNamespace = new java.util.TreeMap<>();
+        Map<String, Integer> assetsByCategory = new java.util.TreeMap<>();
+        for (String assetPath : assets.paths()) {
+            if (!assetPath.startsWith("assets/")) continue;
+            String relative = assetPath.substring("assets/".length());
+            int separator = relative.indexOf('/');
+            if (separator <= 0) continue;
+            String namespace = relative.substring(0, separator);
+            String resource = relative.substring(separator + 1);
+            assetsByNamespace.merge(namespace, 1, Integer::sum);
+
+            String category;
+            if (resource.startsWith("textures/") && resource.endsWith(".png")) category = "textures_png";
+            else if (resource.startsWith("models/") && resource.endsWith(".json")) category = "models_json";
+            else if (resource.startsWith("blockstates/") && resource.endsWith(".json")) category = "blockstates_json";
+            else if (resource.startsWith("sounds/") && resource.endsWith(".ogg")) category = "sounds_ogg";
+            else if (resource.endsWith("/sounds.json") || resource.equals("sounds.json")) category = "sound_definitions";
+            else if (resource.startsWith("geo/") && resource.endsWith(".json")) category = "geometries_json";
+            else if (resource.startsWith("animations/") && resource.endsWith(".json")) category = "animations_json";
+            else if (resource.startsWith("particles/") && resource.endsWith(".json")) category = "particles_json";
+            else if (resource.startsWith("lang/") && resource.endsWith(".json")) category = "translations_json";
+            else if (resource.startsWith("font/")) category = "fonts";
+            else if (resource.startsWith("atlases/")) category = "atlases";
+            else if (resource.startsWith("shaders/")) category = "shaders";
+            else category = "other";
+            assetsByCategory.merge(category, 1, Integer::sum);
+        }
+        JsonObject namespaceCounts = new JsonObject();
+        assetsByNamespace.forEach(namespaceCounts::addProperty);
+        report.add("asset_files_by_namespace", namespaceCounts);
+        JsonObject categoryCounts = new JsonObject();
+        assetsByCategory.forEach(categoryCounts::addProperty);
+        report.add("asset_files_by_category", categoryCounts);
+        report.addProperty("asset_inventory_scope", "Index effectif : premier fichier retenu par chemin assets/ lorsque plusieurs mods fournissent le même chemin.");
         JsonArray limitations = new JsonArray();
         limitations.add("Les blocs non cubiques, modèles multi-pièces, multipart composites et rendus spéciaux ne sont pas convertis en géométrie complète.");
         limitations.add("Les biomes, dimensions, structures et générateurs Java sont inventoriés séparément mais ne sont pas exécutés par Bedrock.");
