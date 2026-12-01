@@ -49,7 +49,7 @@ Détails des dimensions observées :
 - `mahoutsukai:reality_marble` : générateur bruité, biome source fixe `mahoutsukai:marble`, dimension type `mahoutsukai:reality_marble`, hauteur 256 et min_y 0. La hauteur respecte les multiples de 16 exigés par Geyser ; la génération de cette dimension n'est toutefois pas reproduite par le client Bedrock.
 - `minecraft:overworld` : définition Terralith avec sélection de biomes pilotée par le bruit. Bedrock reçoit les chunks générés par le serveur Java, mais ses biomes inconnus ne reçoivent pas automatiquement leurs couleurs personnalisées.
 
-Geyser représente une dimension Java personnalisée avec l'un de ses profils de dimension Bedrock (Overworld, Nether ou End) ; il ne convertit pas son générateur Java en générateur Bedrock. Ses contraintes de hauteur imposent aussi des bornes alignées sur 16 blocs. Le rapport automatique `citizenbedrock/pack/world-compatibility.json` détaille maintenant le type, le générateur, la source de biomes et les limites de hauteur détectées au démarrage.
+Geyser représente une dimension Java personnalisée avec l'un de ses profils de dimension Bedrock (Overworld, Nether ou End) ; il ne convertit pas son générateur Java en générateur Bedrock. Ses contraintes de hauteur imposent aussi des bornes alignées sur 16 blocs. Le rapport automatique `citizenbedrock/pack/world-compatibility.json` inventorie les identifiants et le nombre de fichiers JSON de worldgen détectés. Il ne parse pas encore le générateur, la source de biomes ou les limites de hauteur de chaque dimension.
 
 Conséquence : il ne suffit pas de copier les textures. Les dimensions Citizen Guilds et Mahou Tsukai, ainsi que les biomes Terralith, Regions Unexplored, NetherEx et Luminous Nether, doivent être traités par adaptations spécifiques et tests en jeu.
 
@@ -85,13 +85,16 @@ Les autres rubriques sont ajoutées uniquement après vérification de leur comm
 - PackBuilder parcourt les répertoires `assets` des mods chargés.
 - PackWriter génère un `.mcpack` et les mappings Geyser d'objets/blocs.
 - Les icônes d'objets et les modèles de blocs simples sont convertis automatiquement.
+- Les textures de blocs animées verticales avec `.png.mcmeta` sont maintenant exportées en flipbooks Bedrock ; les durées variables sont représentées par répétition des frames.
+- Le bilan `pack/bedrock-build-report.json` compte les objets détectés/convertis, les états de blocs, les textures animées, les sons et les adaptations spéciales, tout en rappelant que le test client reste requis.
+- Les tests de régression couvrent les conditions multipart `AND`/`OR`, la priorité des variantes les plus spécifiques, les durées d'animation et l'export des sons.
 - DragonPack contient une adaptation spécifique des modèles/animations de dragons Ice and Fire.
 - GatePack contient une adaptation du portail de donjon de CitizenGuilds.
 - Les affiches disposent déjà d'une adaptation d'affichage.
 - La génération du pack ne couvre pas automatiquement tous les formats de modèles Java, les entités, les dimensions, les biomes, les particules ou les sons.
 
 Limites techniques relevées :
-- ModelResolver traite les blockstates `variants` simples et, depuis la dernière adaptation, les blockstates `multipart` qui ne produisent qu'une seule pièce applicable. Les assemblages multipart composés de plusieurs pièces restent exclus du rendu en cube plein afin de ne pas afficher une géométrie mensongère.
+- ModelResolver traite les blockstates `variants` (en choisissant la variante la plus spécifique), ainsi que les blockstates `multipart` simples avec conditions `AND`/`OR` imbriquées lorsqu'une seule pièce s'applique. Les assemblages multipart composés de plusieurs pièces restent exclus du rendu en cube plein afin de ne pas afficher une géométrie mensongère.
 - Les modèles de blocs complexes/non cubiques ne sont pas tous convertibles par le rendu de cubes actuel.
 - Terralith et Regions Unexplored nécessitent une stratégie de correspondance de biomes Bedrock, pas une simple copie de textures. Les biomes Java inconnus doivent rester sur le mécanisme de repli vanilla de Geyser : ajouter des identifiants de biomes Bedrock personnalisés au mapping Geyser n'est pas retenu sans tests clients spécifiques, car cela peut provoquer une déconnexion/crash lors du chargement des chunks.
 - Un pack de ressources Bedrock ne peut pas exécuter le code Java d'un mod. Les interactions, génération et comportements doivent être traduits côté serveur ou remplacés par des équivalents Bedrock.
@@ -115,7 +118,7 @@ Le convertisseur générique CitizenBedrock copie également les OGG déclarés 
 2. Suppression de la boutique du menu et du bouton d'administration des guildes.
 3. Forçage de l'acceptation du pack de ressources Geyser.
 4. Génération d'un inventaire des dimensions, biomes et ressources de worldgen dans `pack/world-compatibility.json` ; poursuivre les adaptations spécifiques.
-5. Étude et adaptations par familles : blocs/objets, biomes, entités, sons, dimensions et interfaces.
+5. Étude et adaptations par familles : blocs/objets (incluant textures animées), biomes, entités, sons, dimensions et interfaces.
 6. Finaliser l'adaptation Bedrock du Rift directement dans CitizenGuilds : portail, faille céleste, particules et corne.
 7. Vérification des mises à jour des mods et mise à jour des mappings/adaptations à chaque évolution.
 
