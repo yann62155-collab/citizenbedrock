@@ -1,7 +1,6 @@
 package fr.citizen.bedrock.forms;
 
 import fr.citizen.bedrock.BedrockPlayers;
-import fr.citizen.bedrock.web.WebServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
@@ -80,8 +79,6 @@ public final class QuickMenu {
             community.add(new Entry("Mes votes", "textures/items/paper", () -> run(player, "vote stats")));
         }
         if (mods.isLoaded("citizenvoice")) community.add(new Entry("Chat vocal", "textures/items/villagebell", () -> run(player, "voix")));
-        if (WebServer.running()) community.add(new Entry("Cinématiques", "textures/items/painting", () ->
-                player.sendSystemMessage(Component.literal("§6[Cinématiques] §eOuvre sur ton téléphone : §fhttp://" + WebServer.address()))));
         if (player.getVehicle() != null) community.add(0, new Entry("Descendre de ta monture", "textures/items/saddle",
                 () -> fr.citizen.bedrock.ConsoleMounts.dismount(player)));
         if (!community.isEmpty()) categories.add(new Category("Courrier & communauté", "textures/items/feather", community));
