@@ -228,6 +228,25 @@ public final class ModelResolverSelfTest {
             ModelResolver.BlockShape twoCuboids = resolver.blockShape("test:block/two_cuboids");
             require(twoCuboids != null && twoCuboids.cuboids().size() == 2,
                     "multi-cuboid models with shared face textures should be preserved");
+            Files.writeString(blockModels.resolve("uv_rotated.json"), """
+                    {
+                      "textures": { "particle": "test:block/slab_side" },
+                      "elements": [{
+                        "from": [0, 0, 0], "to": [16, 8, 16],
+                        "faces": {
+                          "down": {"texture": "test:block/slab_side"},
+                          "up": {"texture": "test:block/slab_side", "rotation": 90},
+                          "north": {"texture": "test:block/slab_side"},
+                          "south": {"texture": "test:block/slab_side"},
+                          "east": {"texture": "test:block/slab_side"},
+                          "west": {"texture": "test:block/slab_side"}
+                        }
+                      }]
+                    }
+                    """, StandardCharsets.UTF_8);
+            ModelResolver.BlockShape uvRotated = resolver.blockShape("test:block/uv_rotated");
+            require(uvRotated != null && uvRotated.cuboids().get(0).uvRotations().get("up") == 90,
+                    "Java face UV rotations should be retained for Bedrock geometry");
             PackWriter geometryWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
             PackWriter.BlockLook slabLook = new PackWriter.BlockLook(halfSlab, 0, 0, 0, 1.5f);
             Path geometryPack = root.resolve("out/geometry.mcpack");
@@ -245,6 +264,21 @@ public final class ModelResolverSelfTest {
             String blockMapping = Files.readString(geometryMappings.resolve("citizen_blocks.json"));
             require(blockMapping.contains("geometry.citizen.blocks."),
                     "Geyser block mapping must reference the generated partial geometry");
+            PackWriter uvWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
+            uvWriter.write(root.resolve("out/uv.mcpack"), root.resolve("out/uv-mappings"), List.of(),
+                    List.of(new PackWriter.BlockSlot("minecraft:note_block",
+                            "instrument=harp,note=1,powered=false",
+                            new PackWriter.BlockLook(uvRotated, 0, 0, 0, 1.0f))),
+                    "00000000-0000-0000-0000-000000000005",
+                    "00000000-0000-0000-0000-000000000006", "", 0);
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(root.resolve("out/uv.mcpack").toFile())) {
+                String geometryJson = new String(zip.getInputStream(zip.stream()
+                        .filter(entry -> entry.getName().startsWith("models/blocks/citizen_")
+                                && entry.getName().endsWith(".geo.json"))
+                        .findFirst().orElseThrow()).readAllBytes(), StandardCharsets.UTF_8);
+                require(geometryJson.contains("\\"uv_rotation\\": 90"),
+                        "Bedrock geometry must contain the converted face UV rotation");
+            }
 
             Images.Animation animation = new Images(AssetIndex.of(List.of(root))).animation("test:animated");
             require(animation != null && animation.ticksPerFrame() == 1, "animation frame-time GCD should be retained");
