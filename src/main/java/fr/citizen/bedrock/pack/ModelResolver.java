@@ -526,7 +526,7 @@ public final class ModelResolver {
         for (String f : FACES) {
             if (!faces.has(f)) return null;
             JsonObject face = faces.getAsJsonObject(f);
-            if (!face.has("texture")) return null;
+            if (!face.has("texture") || face.has("uv")) return null;
             if (face.has("rotation") && face.get("rotation").getAsInt() != 0) return null;
             template.put(f, face.get("texture").getAsString());
             if (face.has("tintindex")) tinted.add(f);
