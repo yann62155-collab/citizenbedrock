@@ -297,10 +297,6 @@ public final class CitizenExtrasBridge {
             BedrockForms.simple("Guildes du royaume", list.length() == 0 ? "§7Aucune guilde." : list.toString().trim())
                     .button("§8« Retour").onClick(i -> openGuild(player)).send(player);
         });
-        if (bool(g, "isAdmin")) {
-            labels.add("§8Administration");
-            actions.add(() -> run(player, "guild admin list"));
-        }
         BedrockForms.Simple form = BedrockForms.simple("Guilde", text.toString());
         for (String l : labels) form.button(l);
         form.onClick(i -> actions.get(i).run()).send(player);
