@@ -59,8 +59,9 @@ public final class GeckoLibEntityPack {
             String namespace = relative.substring(0, slash);
             String filename = relative.substring(relative.lastIndexOf('/') + 1);
             String stem = filename.toLowerCase(Locale.ROOT).replace(".geo.json", "").replace(".json", "");
-            String token = speciesToken(stem);
-            String safe = sanitize(namespace + "_" + stem);
+            String token = identifierToken(source);
+            if (token.isBlank()) token = speciesToken(stem);
+            String safe = sanitize(namespace + "_" + token);
             String geometryId = "geometry.citizen." + safe;
 
             JsonObject geometry = source.deepCopy();
@@ -154,6 +155,22 @@ public final class GeckoLibEntityPack {
         } catch (IOException | RuntimeException ignored) {
             return null;
         }
+    }
+
+    private static String identifierToken(JsonObject source) {
+        JsonArray geometries = source.getAsJsonArray("minecraft:geometry");
+        for (var element : geometries) {
+            if (!element.isJsonObject()) continue;
+            JsonObject geometry = element.getAsJsonObject();
+            if (!geometry.has("description") || !geometry.get("description").isJsonObject()) continue;
+            JsonObject description = geometry.getAsJsonObject("description");
+            if (!description.has("identifier")) continue;
+            String identifier = description.get("identifier").getAsString();
+            int dot = identifier.lastIndexOf('.');
+            String token = dot >= 0 ? identifier.substring(dot + 1) : identifier;
+            if (!token.isBlank()) return token.toLowerCase(Locale.ROOT);
+        }
+        return "";
     }
 
     private static String speciesToken(String stem) {
