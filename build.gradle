@@ -52,6 +52,6 @@ processResources {
 
 tasks.register('modelResolverSelfTest', JavaExec) {
     dependsOn testClasses
-    classpath = sourceSets.main.runtimeClasspath + sourceSets.test.runtimeClasspath
+    classpath = sourceSets.test.runtimeClasspath
     mainClass = 'fr.citizen.bedrock.pack.ModelResolverSelfTest'
 }
