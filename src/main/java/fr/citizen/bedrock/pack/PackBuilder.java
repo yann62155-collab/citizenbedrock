@@ -124,6 +124,12 @@ public final class PackBuilder {
             }
 
             AssetIndex assets = AssetIndex.of(roots);
+            try {
+                EntityModelCompatibilityAudit.Summary entityAudit = EntityModelCompatibilityAudit.write(root, assets);
+                CitizenBedrock.LOGGER.info("[Citizen Bedrock] Audit des modèles d'entités Bedrock : {}.", entityAudit.compact());
+            } catch (java.io.IOException entityAuditError) {
+                CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Rapport des modèles d'entités impossible à écrire.", entityAuditError);
+            }
             ModelResolver models = new ModelResolver(assets);
             Images images = new Images(assets);
 
