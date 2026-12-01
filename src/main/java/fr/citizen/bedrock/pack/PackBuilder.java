@@ -406,9 +406,10 @@ public final class PackBuilder {
             String id = BuiltInRegistries.BLOCK.getKey(block).toString();
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
                 try {
-                    ModelResolver.Variant v = models.variant(id, properties(state));
-                    if (v == null) continue;
-                    ModelResolver.BlockShape shape = models.blockShape(v.model());
+                    List<ModelResolver.Variant> variants = models.variants(id, properties(state));
+                    if (variants == null || variants.isEmpty()) continue;
+                    ModelResolver.Variant v = variants.get(0);
+                    ModelResolver.BlockShape shape = models.blockShape(variants);
                     if (shape == null) continue;
                     float hardness = state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
                     PackWriter.BlockLook look = new PackWriter.BlockLook(shape, v.x(), v.y(), state.getLightEmission(), hardness);
