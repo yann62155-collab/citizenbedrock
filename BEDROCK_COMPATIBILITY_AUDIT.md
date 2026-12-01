@@ -108,13 +108,20 @@ Le code actuel de `BiomeTranslator` de Geyser utilise une correspondance pour le
 
 Les 35 définitions `minecraft:*` de Terralith conservent donc leur correspondance vanilla, mais leurs couleurs personnalisées Java ne sont pas automatiquement transférées à Bedrock. Les identifiants `terralith:*`, `regions_unexplored:*`, `netherex:*`, `luminous_nether:*`, `fishofthieves:*` et `mahoutsukai:*` ne sont pas des identifiants vanilla connus de la table Geyser : ils utilisent le repli de la dimension.
 
-### Pourquoi le pack ne peut pas encore appliquer les couleurs des biomes moddés
+### Préparation de la nouvelle API de biomes personnalisés Geyser
 
-Geyser a proposé une API et un format de mappings pour déclarer des biomes Bedrock personnalisés (Pull Request Geyser #6658), avec un pack généré pour les couleurs et les effets. Cette Pull Request est fermée et non fusionnée dans le dépôt officiel vérifié. Je n'active donc pas cette fonctionnalité sur un Geyser standard et je n'envoie pas de nouveaux identifiants de biomes au client : une implémentation expérimentale antérieure a été signalée comme provoquant des déconnexions client.
+Geyser PR #6829 (« Custom biome API, mappings, and generated Bedrock visuals ») propose une nouvelle API d'enregistrement et un format de fichier `custom_mappings` pour les biomes Java personnalisés. La proposition inclut l'ajout de définitions Bedrock dans le paquet réseau, ainsi qu'un petit pack Bedrock généré pour les couleurs de ciel, brouillard, eau, herbe et feuillage. **Au moment de cette génération, la PR est encore ouverte et n'est pas fusionnée dans Geyser stable.** Elle a toutefois été testée par son auteur sur les rendus Bedrock classique et Vibrant Visuals, avec des versions Java et Bedrock récentes.
 
-La stratégie actuelle est donc sûre : conserver la génération et les vrais biomes Java sur le serveur, inventorier les effets exacts, proposer des profils vanilla de substitution pour préparer l'adaptation, et ne déclarer aucun biome « converti » tant qu'une voie officiellement prise en charge n'est pas disponible et testée sur Bedrock.
+CitizenBedrock prépare maintenant automatiquement le fichier `pack/geyser-custom-biomes.json` au format proposé par cette PR :
+- Les identifiants Java de tous les biomes trouvés dans les mods sont conservés comme clés.
+- Les couleurs d'eau, d'herbe, de feuillage et de feuillage sec sont copiées depuis `effects`.
+- Les couleurs de ciel, de brouillard et de brouillard sous l'eau des biomes Minecraft 1.21.1 sont converties vers les attributs visuels attendus par le nouveau lecteur Geyser.
+- Chaque biome reçoit un identifiant Bedrock déterministe dans le namespace `citizenbedrock`, y compris les biomes `minecraft:*` redéfinis par Terralith, afin de ne pas réutiliser un identifiant Bedrock réservé.
+- Le climat (température et précipitations) doit être lu depuis le registre Java vivant par la nouvelle implémentation Geyser ; la génération du monde reste entièrement côté serveur Java.
 
-**À valider ensuite :** le Geyser et sa version réellement installés par Citizen, puis les biomes observés sur un client Bedrock. Le rapport automatique permet maintenant de savoir précisément quels biomes et quels effets doivent être traités au lieu de supposer que copier les textures suffit.
+**Important :** ce fichier est préparé, mais il n'est pas activé par CitizenBedrock et ne fonctionne pas avec une version Geyser stable qui ne contient pas la PR #6829. Il ne faut pas le déposer dans la configuration Geyser de production tant que la fonctionnalité n'est pas présente dans la version installée. Une ancienne tentative d'enregistrement manuel de biomes personnalisés a provoqué des déconnexions client ; aucun identifiant expérimental n'est donc envoyé aux joueurs avec Geyser stable.
+
+**À valider ensuite :** construire ou obtenir une version Geyser intégrant la PR #6829, placer le fichier généré dans `custom_mappings`, puis tester les biomes Terralith, Regions Unexplored, NetherEx, Luminous Nether, Fish of Thieves et Mahou Tsukai sur un vrai client Bedrock. Les couleurs Vibrant Visuals ont certaines limites documentées par la PR ; le rendu classique prend en charge davantage de champs.
 
 ## Commandes joueur vérifiées dans les sources des mods
 
