@@ -13,7 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Menu rapide des joueurs console : s'accroupir deux fois rapidement (ou /menu) ouvre un menu
+ * Cahier Citizen des joueurs Bedrock : ouvre le cahier dans l'inventaire pour accéder aux fonctions du serveur
  * avec les fonctions du serveur, sans rien taper.
  */
 public final class QuickMenu {
@@ -54,7 +54,7 @@ public final class QuickMenu {
                 "textures/items/saddle", () -> fr.citizen.bedrock.ConsoleMounts.dismount(player)));
         if (mods.isLoaded("citizenhub")) entries.add(new Entry("Registre du Royaume\n§8toutes les fonctions (/citizen)", "textures/items/book_writable", () -> run(player, "citizen")));
         if (mods.isLoaded("citizeneconomy")) entries.add(new Entry("Banque & factures\n§8économie (/ceconomy)", "textures/items/gold_ingot", () -> run(player, "ceconomy")));
-        if (mods.isLoaded("citizenboutique")) entries.add(new Entry("Boutique\n§8l'échoppe du royaume", "textures/items/emerald", () -> CitizenExtrasBridge.openShop(player)));
+§8l'échoppe du royaume", "textures/items/emerald", () -> CitizenExtrasBridge.openShop(player)));
         if (mods.isLoaded("citizenmancie")) entries.add(new Entry("Grimoire\n§8lancer un sort", "textures/items/book_enchanted", () -> CitizenExtrasBridge.openSpells(player)));
         if (mods.isLoaded("citizenfactions")) entries.add(new Entry("Faction\n§8(/factions)", "textures/items/banner_pattern", () -> run(player, "factions")));
         if (mods.isLoaded("citizenguilds")) entries.add(new Entry("Guilde\n§8membres, banque, donjons", "textures/items/iron_sword", () -> CitizenExtrasBridge.openGuild(player)));
@@ -67,7 +67,7 @@ public final class QuickMenu {
                 player.sendSystemMessage(Component.literal("§6[Cinématiques] §eOuvre sur ton téléphone : §fhttp://" + WebServer.address()))));
         entries.add(new Entry("§8Aide console", "textures/items/compass_item", () -> help(player)));
 
-        BedrockForms.Simple form = BedrockForms.simple("Menu du Royaume", "§7Astuce : accroupis-toi deux fois rapidement pour rouvrir ce menu.");
+        BedrockForms.Simple form = BedrockForms.simple("Cahier Citizen", "§7Ton registre personnel : choisis une rubrique pour accéder aux services du royaume.");
         for (Entry e : entries) form.button(e.label(), e.icon());
         form.onClick(i -> entries.get(i).action().run()).send(player);
     }
@@ -78,14 +78,14 @@ public final class QuickMenu {
 
     private static void help(ServerPlayer player) {
         BedrockForms.simple("Aide console", String.join("\n",
-                "§6Menu rapide :§r accroupis-toi deux fois vite, ou tape §f/menu§r.",
+                "§6Cahier Citizen :§r ouvre le cahier depuis ton inventaire.",
                 "§6Chat :§r croix directionnelle droite pour écrire, §f/historique§r pour relire.",
                 "§6PNJ :§r clic droit (ou un coup) pour leur parler.",
                 "§6Affiches :§r accroupi + clic droit pour choisir l'image.",
                 "§6Lettres :§r clic droit sur une lettre scellée pour la lire.",
                 "§6Colis :§r en fermant le carton, on te demande le destinataire.",
                 "§6Machines des mods :§r elles s'ouvrent comme un coffre.",
-                "§6Boutique, guilde, faction, sorts :§r dans ce menu.",
+                "§6Guilde, faction et grimoire :§r dans ce cahier.",
                 "§6Statue guide :§r approche-toi, la liste des voyages s'ouvre.",
                 "§6Dragon / hippogriffe :§r regarde en haut ou en bas en avançant pour voler, saute pour décoller,"
                         + " frappe pour cracher le souffle, accroupi au sol pour descendre."))
