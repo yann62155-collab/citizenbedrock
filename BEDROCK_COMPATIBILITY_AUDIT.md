@@ -60,6 +60,17 @@ Limites techniques relevées :
 - Un pack de ressources Bedrock ne peut pas exécuter le code Java d'un mod. Les interactions, génération et comportements doivent être traduits côté serveur ou remplacés par des équivalents Bedrock.
 - Les sons doivent être déclarés dans le pack Bedrock et déclenchés par une adaptation serveur/client compatible ; copier uniquement les OGG ne suffit pas.
 
+## Vérification du son de corne du Rift
+
+Le dépôt `citizenguilds`, branche `feature/rift-viking-horn-1000-blocks`, contient déjà :
+- l'événement Java `citizenguilds:rift_spawn` ;
+- un déclenchement dans `DungeonService.playRiftSpawnHorn` pour les joueurs de l'Overworld situés à 1 000 blocs maximum ;
+- un appel `playNotifySound` avec `SoundSource.MASTER`, donc indépendant du curseur « Musique » côté Java.
+
+**Blocage constaté :** la branche déclare le son dans `sounds.json`, mais le fichier audio `assets/citizenguilds/sounds/rift_spawn.ogg` n'est pas présent dans cette branche et le JAR CitizenGuilds fourni dans l'archive ne contient pas non plus de ressource sonore. L'événement ne peut donc pas produire le son attendu tant que l'OGG réel n'est pas ajouté.
+
+CitizenBedrock reçoit maintenant un convertisseur générique des définitions `sounds.json` et copie les fichiers OGG présents vers le pack Bedrock, avec une catégorie audio neutre pour que les sons d'événement ne dépendent pas du curseur Musique. Le son de corne précis restera à valider dès que son fichier audio sera disponible.
+
 ## Développement en cours
 
 1. Cahier unique réservé aux joueurs Bedrock, remis à la connexion et après réapparition.
