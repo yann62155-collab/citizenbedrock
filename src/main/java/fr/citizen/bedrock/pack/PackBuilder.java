@@ -252,6 +252,7 @@ public final class PackBuilder {
         report.addProperty("single_axis_element_rotation_enabled", true);
         report.addProperty("compatible_multipart_geometry_enabled", true);
         report.addProperty("per_cuboid_material_instances_enabled", true);
+        report.addProperty("explicit_face_uv_rectangles_enabled", true);
         report.addProperty("rotated_element_rescale_supported", true);
         report.addProperty("mapped_block_states", result.blocks());
         report.addProperty("block_states_not_mapped_by_simple_geometry_converter",
@@ -310,7 +311,7 @@ public final class PackBuilder {
         report.add("asset_files_by_category", categoryCounts);
         report.addProperty("asset_inventory_scope", "Index effectif : premier fichier retenu par chemin assets/ lorsque plusieurs mods fournissent le même chemin.");
         JsonArray limitations = new JsonArray();
-        limitations.add("Les blocs à un ou plusieurs cuboïdes sont convertis avec textures directionnelles propres à chaque cuboïde (dont dalles, tapis, plaques de pression, trappes et modèles multipart compatibles). Les rotations d’éléments sur un seul axe, avec pivot, y compris rescale=true, sont prises en charge. Restent à adapter : rotations de blockstate différentes entre pièces multipart, UV Java explicites personnalisés, choix multipart pondérés (choix déterministe) et rendus spéciaux.");
+        limitations.add("Les blocs à un ou plusieurs cuboïdes sont convertis avec textures directionnelles propres à chaque cuboïde (dont dalles, tapis, plaques de pression, trappes et modèles multipart compatibles). Les rotations d’éléments sur un seul axe, avec pivot, y compris rescale=true, sont prises en charge. Restent à adapter : rotations de blockstate différentes entre pièces multipart, choix multipart pondérés (choix déterministe) et rendus spéciaux.");
         limitations.add("Les textures des géométries partielles simples sont normalisées en 16x16 ; les textures des cubes classiques conservent leur résolution et leurs animations.");
         limitations.add("Les biomes Java sont détaillés dans biome-compatibility.json et un mapping Geyser expérimental est généré dans geyser-custom-biomes.json ; son activation exige une version de Geyser intégrant la PR #6829.");
         limitations.add("Les dimensions, structures et générateurs Java sont inventoriés séparément mais ne sont pas exécutés par Bedrock.");
