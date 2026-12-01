@@ -59,6 +59,7 @@ public final class PackBuilder {
     private static volatile boolean built;
     private static volatile boolean dragonModels;
     private static volatile boolean gateModel;
+    private static volatile boolean riftModel;
     private static String summary = "pas encore construit";
 
     private PackBuilder() {
@@ -73,6 +74,11 @@ public final class PackBuilder {
     /** Le portail 3D des donjons de guilde est dans le pack console. */
     public static boolean hasGateModel() {
         return gateModel;
+    }
+
+    /** The Citizen golden armillary Rift model is included in the Bedrock pack. */
+    public static boolean hasRiftModel() {
+        return riftModel;
     }
 
     /** Les vrais modèles de dragons d'Ice and Fire sont dans le pack console. */
@@ -210,6 +216,8 @@ public final class PackBuilder {
             }
             boolean gate = ModList.get().isLoaded("citizenguilds");
             if (gate) GatePack.build(writer);
+            boolean rift = gate;
+            if (rift) RiftPack.build(writer);
             PackWriter.Result result = writer.write(packFile, geyserFolder.resolve("custom_mappings"), items, slots,
                     ids.get("header").getAsString(), ids.get("module").getAsString(),
                     ids.has("hash") ? ids.get("hash").getAsString() : "", ids.has("version") ? ids.get("version").getAsInt() : 0);
@@ -223,6 +231,7 @@ public final class PackBuilder {
             itemModels = cmds;
             dragonModels = dragons > 0;
             gateModel = gate;
+            riftModel = rift;
             summary = result.items() + " objets, " + result.blocks() + " états de blocs, " + result.animatedTextures() + " textures animées" + (sounds > 0 ? ", " + sounds + " sons" : "") + (dragons > 0 ? ", " + dragons + " modèles de dragons" : "")
                     + (worldAudit != null ? ", audit mondes : " + worldAudit.compact() : "")
                     + " (pack v" + result.version()
@@ -266,6 +275,7 @@ public final class PackBuilder {
         report.addProperty("sound_variants_malformed", soundAudit.malformedVariants());
         report.addProperty("ice_and_fire_dragon_models", dragons);
         report.addProperty("citizen_guild_portal_model", gate);
+        report.addProperty("citizen_golden_rift_armillary_model", gate);
         report.addProperty("java_biome_definitions_audited", biomeDefinitions);
         report.addProperty("geyser_custom_biome_mappings_prepared", biomeDefinitions);
         report.addProperty("geyser_custom_biome_mapping_file", "pack/geyser-custom-biomes.json");
