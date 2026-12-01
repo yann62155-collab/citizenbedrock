@@ -72,6 +72,24 @@ public final class ModelResolverSelfTest {
 
             Path textures = root.resolve("test/textures");
             Files.createDirectories(textures);
+            Path blockModels = root.resolve("test/models/block");
+            Files.createDirectories(blockModels);
+            Files.writeString(blockModels.resolve("half_slab.json"), """
+                    {
+                      "parent": "block/slab",
+                      "textures": {
+                        "top": "test:block/slab_top",
+                        "bottom": "test:block/slab_bottom",
+                        "side": "test:block/slab_side",
+                        "particle": "test:block/slab_side"
+                      }
+                    }
+                    """, StandardCharsets.UTF_8);
+            for (String texture : List.of("slab_top", "slab_bottom", "slab_side")) {
+                BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+                ImageIO.write(image, "png", texturesPath(root, texture).toFile());
+            }
+
             BufferedImage animatedSheet = new BufferedImage(16, 32, BufferedImage.TYPE_INT_ARGB);
             ImageIO.write(animatedSheet, "png", textures.resolve("animated.png").toFile());
             Files.writeString(textures.resolve("animated.png.mcmeta"), """
@@ -136,6 +154,28 @@ public final class ModelResolverSelfTest {
             ModelResolver.Variant specific = resolver.variant("test:specific", Map.of("facing", "north"));
             require(specific != null && "test:block/specific".equals(specific.model()) && specific.y() == 90,
                     "most-specific variant must win over the empty fallback");
+            ModelResolver.BlockShape halfSlab = resolver.blockShape("test:block/half_slab");
+            require(halfSlab != null && !halfSlab.fullCube(), "vanilla slab parent should resolve to a partial block shape");
+            require(halfSlab.from()[1] == 0 && halfSlab.to()[1] == 8,
+                    "bottom slab geometry should occupy the lower half of the block");
+            PackWriter geometryWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
+            PackWriter.BlockLook slabLook = new PackWriter.BlockLook(halfSlab, 0, 0, 0, 1.5f);
+            Path geometryPack = root.resolve("out/geometry.mcpack");
+            Path geometryMappings = root.resolve("out/geometry-mappings");
+            geometryWriter.write(geometryPack, geometryMappings, List.of(),
+                    List.of(new PackWriter.BlockSlot("minecraft:note_block",
+                            "instrument=harp,note=0,powered=false", slabLook)),
+                    "00000000-0000-0000-0000-000000000003",
+                    "00000000-0000-0000-0000-000000000004", "", 0);
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(geometryPack.toFile())) {
+                require(zip.stream().anyMatch(entry -> entry.getName().startsWith("models/blocks/citizen_")
+                                && entry.getName().endsWith(".geo.json")),
+                        "partial block geometry must be written into the Bedrock resource pack");
+            }
+            String blockMapping = Files.readString(geometryMappings.resolve("citizen_blocks.json"));
+            require(blockMapping.contains("geometry.citizen.blocks."),
+                    "Geyser block mapping must reference the generated partial geometry");
+
             Images.Animation animation = new Images(AssetIndex.of(List.of(root))).animation("test:animated");
             require(animation != null && animation.ticksPerFrame() == 1, "animation frame-time GCD should be retained");
             require(animation.frames().equals(List.of(0, 0, 1, 1, 1)), "variable Java frame times should expand to Bedrock flipbook frames");
@@ -172,6 +212,12 @@ public final class ModelResolverSelfTest {
                 });
             }
         }
+    }
+
+    private static Path texturesPath(Path root, String texture) throws Exception {
+        Path folder = root.resolve("test/textures");
+        Files.createDirectories(folder);
+        return folder.resolve(texture + ".png");
     }
 
     private static void require(boolean condition, String message) {
