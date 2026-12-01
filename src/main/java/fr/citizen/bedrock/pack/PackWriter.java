@@ -247,8 +247,25 @@ public final class PackWriter {
             if (common == null) common = key;
             else if (!common.equals(key)) allSame = false;
         }
+        List<Map<String, String>> cuboidKeys = new ArrayList<>();
+        List<String> allTextureKeys = new ArrayList<>(keys.values());
+        if (partialGeometry) {
+            int index = 0;
+            for (ModelResolver.Cuboid cuboid : look.shape().cuboids()) {
+                ModelResolver.CubeFaces cubeFaces = cuboid.faces() == null ? faces : cuboid.faces();
+                Map<String, String> perFace = new LinkedHashMap<>();
+                for (String face : ModelResolver.FACES) {
+                    String key = terrainTexture(cubeFaces.textures().get(face), cubeFaces.tinted().contains(face), true);
+                    if (key == null) return null;
+                    perFace.put(face, key);
+                    allTextureKeys.add(key);
+                }
+                cuboidKeys.add(perFace);
+                index++;
+            }
+        }
         String method = "opaque";
-        for (String key : keys.values()) {
+        for (String key : allTextureKeys) {
             String m = renderMethods.getOrDefault(key, "opaque");
             if (m.equals("blend")) method = "blend";
             else if (m.equals("alpha_test") && !method.equals("blend")) method = "alpha_test";
@@ -257,6 +274,11 @@ public final class PackWriter {
         materials.add("*", star);
         if (!allSame) {
             for (Map.Entry<String, String> e : keys.entrySet()) materials.add(e.getKey(), material(e.getValue(), method));
+        }
+        for (int i = 0; i < cuboidKeys.size(); i++) {
+            for (Map.Entry<String, String> e : cuboidKeys.get(i).entrySet()) {
+                materials.add(cuboidMaterialName(i, e.getKey()), material(e.getValue(), method));
+            }
         }
         JsonObject o = new JsonObject();
         o.add("material_instances", materials);
@@ -305,6 +327,7 @@ public final class PackWriter {
         description.add("visible_bounds_offset", array(0, 1, 0));
 
         JsonArray cubes = new JsonArray();
+        int cuboidIndex = 0;
         for (ModelResolver.Cuboid cuboid : look.shape().cuboids()) {
             double[] from = cuboid.from();
             double[] to = cuboid.to();
@@ -341,14 +364,15 @@ public final class PackWriter {
                 });
             }
             JsonObject uv = new JsonObject();
-            uv.add("down", uvFace(from[0], 16 - to[2], to[0], 16 - from[2], cuboid.uvRotations().getOrDefault("down", 0)));
-            uv.add("up", uvFace(from[0], from[2], to[0], to[2], cuboid.uvRotations().getOrDefault("up", 0)));
-            uv.add("north", uvFace(16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1], cuboid.uvRotations().getOrDefault("north", 0)));
-            uv.add("south", uvFace(from[0], 16 - to[1], to[0], 16 - from[1], cuboid.uvRotations().getOrDefault("south", 0)));
-            uv.add("west", uvFace(from[2], 16 - to[1], to[2], 16 - from[1], cuboid.uvRotations().getOrDefault("west", 0)));
-            uv.add("east", uvFace(16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1], cuboid.uvRotations().getOrDefault("east", 0)));
+            uv.add("down", uvFace(from[0], 16 - to[2], to[0], 16 - from[2], cuboid.uvRotations().getOrDefault("down", 0), cuboidMaterialName(cuboidIndex, "down")));
+            uv.add("up", uvFace(from[0], from[2], to[0], to[2], cuboid.uvRotations().getOrDefault("up", 0), cuboidMaterialName(cuboidIndex, "up")));
+            uv.add("north", uvFace(16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1], cuboid.uvRotations().getOrDefault("north", 0), cuboidMaterialName(cuboidIndex, "north")));
+            uv.add("south", uvFace(from[0], 16 - to[1], to[0], 16 - from[1], cuboid.uvRotations().getOrDefault("south", 0), cuboidMaterialName(cuboidIndex, "south")));
+            uv.add("west", uvFace(from[2], 16 - to[1], to[2], 16 - from[1], cuboid.uvRotations().getOrDefault("west", 0), cuboidMaterialName(cuboidIndex, "west")));
+            uv.add("east", uvFace(16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1], cuboid.uvRotations().getOrDefault("east", 0), cuboidMaterialName(cuboidIndex, "east")));
             cube.add("uv", uv);
             cubes.add(cube);
+            cuboidIndex++;
         }
 
         JsonObject bone = new JsonObject();
@@ -368,11 +392,16 @@ public final class PackWriter {
         files.put("models/blocks/citizen_" + fileId + ".geo.json", GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
     }
 
-    private static JsonObject uvFace(double u1, double v1, double u2, double v2, int rotation) {
+    private static String cuboidMaterialName(int index, String face) {
+        return "citizen_cube_" + index + "_" + face;
+    }
+
+    private static JsonObject uvFace(double u1, double v1, double u2, double v2, int rotation, String materialInstance) {
         JsonObject face = new JsonObject();
         face.add("uv", array(Math.min(u1, u2), Math.min(v1, v2)));
         face.add("uv_size", array(Math.abs(u2 - u1), Math.abs(v2 - v1)));
         if (rotation != 0) face.addProperty("uv_rotation", rotation);
+        face.addProperty("material_instance", materialInstance);
         return face;
     }
 
