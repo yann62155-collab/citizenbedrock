@@ -247,6 +247,30 @@ public final class ModelResolverSelfTest {
             ModelResolver.BlockShape uvRotated = new ModelResolver(AssetIndex.of(List.of(root))).blockShape("test:block/uv_rotated");
             require(uvRotated != null && uvRotated.cuboids().get(0).uvRotations().get("up") == 90,
                     "Java face UV rotations should be retained for Bedrock geometry");
+
+            Files.writeString(blockModels.resolve("element_rotated.json"), """
+                    {
+                      "textures": { "particle": "test:block/slab_side" },
+                      "elements": [{
+                        "from": [4, 4, 4], "to": [12, 12, 12],
+                        "rotation": { "origin": [8, 8, 8], "axis": "z", "angle": 22.5 },
+                        "faces": {
+                          "down": {"texture": "test:block/slab_side"},
+                          "up": {"texture": "test:block/slab_side"},
+                          "north": {"texture": "test:block/slab_side"},
+                          "south": {"texture": "test:block/slab_side"},
+                          "east": {"texture": "test:block/slab_side"},
+                          "west": {"texture": "test:block/slab_side"}
+                        }
+                      }]
+                    }
+                    """, StandardCharsets.UTF_8);
+            ModelResolver.BlockShape elementRotated = new ModelResolver(AssetIndex.of(List.of(root))).blockShape("test:block/element_rotated");
+            require(elementRotated != null && elementRotated.cuboids().get(0).rotated()
+                            && "z".equals(elementRotated.cuboids().get(0).rotation().axis()),
+                    "single-axis Java element rotation should be parsed");
+            require(elementRotated.from()[0] < 4 && elementRotated.to()[0] > 12,
+                    "rotated element bounds should include the transformed corners");
             PackWriter geometryWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
             PackWriter.BlockLook slabLook = new PackWriter.BlockLook(halfSlab, 0, 0, 0, 1.5f);
             Path geometryPack = root.resolve("out/geometry.mcpack");
@@ -278,6 +302,23 @@ public final class ModelResolverSelfTest {
                         .findFirst().orElseThrow()).readAllBytes(), StandardCharsets.UTF_8);
                 require(geometryJson.contains("\"uv_rotation\": 90"),
                         "Bedrock geometry must contain the converted face UV rotation");
+
+            PackWriter rotatedWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
+            rotatedWriter.write(root.resolve("out/rotated.mcpack"), root.resolve("out/rotated-mappings"), List.of(),
+                    List.of(new PackWriter.BlockSlot("minecraft:note_block",
+                            "instrument=harp,note=2,powered=false",
+                            new PackWriter.BlockLook(elementRotated, 0, 0, 0, 1.0f))),
+                    "00000000-0000-0000-0000-000000000009",
+                    "00000000-0000-0000-0000-000000000010", "", 0);
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(root.resolve("out/rotated.mcpack").toFile())) {
+                String rotatedJson = new String(zip.getInputStream(zip.stream()
+                        .filter(entry -> entry.getName().startsWith("models/blocks/citizen_")
+                                && entry.getName().endsWith(".geo.json"))
+                        .findFirst().orElseThrow()).readAllBytes(), StandardCharsets.UTF_8);
+                require(rotatedJson.contains("\"pivot\": [0.0, 8.0, 0.0]")
+                                && rotatedJson.contains("\"rotation\": [0.0, 0.0, 22.5]"),
+                        "Bedrock geometry must retain the rotated element pivot and angle");
+            }
             }
 
             Images.Animation animation = new Images(AssetIndex.of(List.of(root))).animation("test:animated");
