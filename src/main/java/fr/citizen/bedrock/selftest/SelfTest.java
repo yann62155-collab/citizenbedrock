@@ -131,6 +131,14 @@ public final class SelfTest {
     }
 
     private static void execute(MinecraftServer server) throws Exception {
+        check(PackWriter.sanitize("short_name").equals("short_name"), "les identifiants courts restent inchangés");
+        String longName = "regions_unexplored_block_stripped_blue_bioshroom_stem_top";
+        String shortName = PackWriter.sanitize(longName);
+        check(shortName.length() <= 48 && shortName.equals(PackWriter.sanitize(longName)),
+                "les identifiants longs sont raccourcis de façon stable (" + shortName + ")");
+        check(!shortName.equals(PackWriter.sanitize(longName + "_other")),
+                "les noms longs proches ne collisionnent pas");
+
         // 1. Les classes modifiées doivent se charger (une erreur de mixin ferait échouer ici)
         for (String name : new String[]{
                 "net.minecraft.server.network.ServerHandshakePacketListenerImpl",
