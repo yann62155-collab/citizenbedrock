@@ -179,23 +179,6 @@ public final class BiomeCompatibilityAudit {
     }
 
     /**
-     * Copies the generated custom-biome mapping into Geyser's watched custom_mappings
-     * directory. Older Geyser builds safely ignore the unknown "biomes" mapping type;
-     * the file becomes active only on a build that includes Geyser PR #6829 (or equivalent).
-     */
-    public static boolean installGeyserMappings(Path root, Path geyserFolder) throws IOException {
-        Path generated = root.resolve("pack").resolve("geyser-custom-biomes.json");
-        if (!Files.isRegularFile(generated) || geyserFolder == null) return false;
-        Path destination = geyserFolder.resolve("custom_mappings").resolve("citizenbedrock-biomes.json");
-        Files.createDirectories(destination.getParent());
-        byte[] content = Files.readAllBytes(generated);
-        if (!Files.exists(destination) || !java.util.Arrays.equals(content, Files.readAllBytes(destination))) {
-            Files.write(destination, content);
-        }
-        return true;
-    }
-
-    /**
      * Builds one mapping using the format proposed by Geyser PR #6829.
      * Minecraft 1.21.1 stores sky/fog colors in effects; the proposed Geyser reader
      * expects these values under the visual attributes used by newer Java data packs.
