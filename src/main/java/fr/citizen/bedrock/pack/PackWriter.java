@@ -312,11 +312,14 @@ public final class PackWriter {
             if (elementRotation != null && elementRotation.rescale()) {
                 double[] pivot = elementRotation.origin();
                 double factor = 1.0 / Math.cos(Math.toRadians(Math.abs(elementRotation.angle())));
+                int rotationAxis = switch (elementRotation.axis()) {
+                    case "x" -> 0;
+                    case "y" -> 1;
+                    case "z" -> 2;
+                    default -> -1;
+                };
                 for (int axis = 0; axis < 3; axis++) {
-                    if (axis == "x".indexOf(elementRotation.axis())) continue;
-                    if (elementRotation.axis().equals("x") && axis == 0
-                            || elementRotation.axis().equals("y") && axis == 1
-                            || elementRotation.axis().equals("z") && axis == 2) continue;
+                    if (axis == rotationAxis) continue;
                     double a = pivot[axis] + (from[axis] - pivot[axis]) * factor;
                     double b = pivot[axis] + (to[axis] - pivot[axis]) * factor;
                     from[axis] = Math.min(a, b);
