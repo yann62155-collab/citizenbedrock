@@ -215,7 +215,7 @@ public final class ModelResolverSelfTest {
     }
 
     private static Path texturesPath(Path root, String texture) throws Exception {
-        Path folder = root.resolve("test/textures");
+        Path folder = root.resolve("test/textures/block");
         Files.createDirectories(folder);
         return folder.resolve(texture + ".png");
     }
