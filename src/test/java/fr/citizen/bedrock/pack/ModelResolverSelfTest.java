@@ -305,6 +305,24 @@ public final class ModelResolverSelfTest {
                 require(json.contains("other:ambient"),
                         "ordinary mod sound definitions must remain present");
             }
+
+            // Any resource payload change (not only mapping JSON) must invalidate the pack cache.
+            Path hashPack = root.resolve("out/hash.mcpack");
+            Path hashMappings = root.resolve("out/hash-mappings");
+            PackWriter firstWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
+            firstWriter.addFile("textures/citizen/hash_probe.png", new byte[]{1, 2, 3});
+            PackWriter.Result firstHash = firstWriter.write(hashPack, hashMappings, List.of(), List.of(),
+                    "00000000-0000-0000-0000-000000000007",
+                    "00000000-0000-0000-0000-000000000008", "", 0);
+            PackWriter secondWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
+            secondWriter.addFile("textures/citizen/hash_probe.png", new byte[]{1, 2, 4});
+            PackWriter.Result secondHash = secondWriter.write(hashPack, hashMappings, List.of(), List.of(),
+                    "00000000-0000-0000-0000-000000000007",
+                    "00000000-0000-0000-0000-000000000008", firstHash.hash(), firstHash.version());
+            require(secondHash.changed() && !secondHash.hash().equals(firstHash.hash())
+                            && secondHash.version() == firstHash.version() + 1,
+                    "a texture-only change must update the resource pack hash and version");
+
             System.out.println("CitizenBedrock ModelResolverSelfTest: OK");
         } finally {
             try (var paths = Files.walk(root)) {
