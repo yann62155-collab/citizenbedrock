@@ -1,0 +1,80 @@
+# Audit de compatibilité Bedrock — Citizen
+
+Branche de travail : `feature/bedrock-full-content-and-command-items`
+
+## Périmètre confirmé
+
+- Un seul objet « Cahier Citizen » pour les joueurs Bedrock.
+- Le cahier ouvre un menu de services joueurs.
+- Aucun accès aux commandes / écrans d'administration.
+- CitizenBoutique est désactivé du cahier pour le moment.
+- CitizenChasse ne reçoit pas de bouton : le mod est déjà utilisable en jeu.
+- Pas de raccourcis pour CitizenMétiers, CitizenAura, CitizenNoms, CitizenInventaire, CitizenRealisme, CitizenMap, CitizenMondes et CitizenStatues, conformément aux consignes.
+- Les fonctionnalités Java doivent être conservées côté Java ; les adaptations ne s'activent que pour les sessions Bedrock.
+
+## Inventaire de l'archive reçue
+
+Archive analysée : `claude.zip`, 116 fichiers JAR, dont 39 mods dont l'identifiant commence par `citizen`.
+
+Mods Citizen présents dans cette archive :
+
+`citizenadmin`, `citizenaffiches`, `citizenartefacts`, `citizenaura`, `citizenbackport`, `citizenbedrock`, `citizenboutique`, `citizenchasse`, `citizenchunk`, `citizencinematics`, `citizenconstruction`, `citizencraft`, `citizendiscord`, `citizeneclipse`, `citizeneconomy`, `citizenfactions`, `citizenfonderie`, `citizenguilds`, `citizenhoraires`, `citizenhub`, `citizeninventaire`, `citizenlogs`, `citizenmancie`, `citizenmap`, `citizenmedical`, `citizenmenuiserie`, `citizenmetiers`, `citizenmondes`, `citizennoms`, `citizennourriture`, `citizenquetes`, `citizenrealisme`, `citizenstarter`, `citizenstatues`, `citizentab`, `citizentailleur`, `citizenvoice`, `citizenvote`, `citizenworldbuilder`.
+
+Versions importantes de l'archive :
+- CitizenBedrock : 1.11.0
+- Ice and Fire : 2.1.13-beta.10
+- Regions Unexplored : 0.5.6.1
+- Terralith : 2.5.8
+- NetherEx : 1.2.4
+- Luminous Nether : 1.3.4
+
+**CitizenRift n'est pas présent dans le ZIP reçu.** Son dépôt GitHub est séparé et doit être audité directement.
+
+## Mesures de ressources observées dans les JAR
+
+Comptage des fichiers d'assets dans les JAR de l'archive (textures PNG/TGA, modèles JSON, sons OGG/WAV, fichiers de biomes, blockstates) :
+
+| Mod | Textures | Modèles | Sons | Biomes | Blockstates |
+|---|---:|---:|---:|---:|---:|
+| Ice and Fire | 1 344 | 750 | 252 | 5 | 129 |
+| Regions Unexplored | 1 006 | 2 296 | 0 | 227 | 844 |
+| Terralith | 0 | 0 | 0 | 500 | 0 |
+| NetherEx | 140 | 382 | 0 | 8 | 116 |
+
+Ces nombres décrivent les fichiers présents dans les JAR, pas le nombre de ressources déjà compatibles avec Bedrock.
+
+## État du code CitizenBedrock observé
+
+- PackBuilder parcourt les répertoires `assets` des mods chargés.
+- PackWriter génère un `.mcpack` et les mappings Geyser d'objets/blocs.
+- Les icônes d'objets et les modèles de blocs simples sont convertis automatiquement.
+- DragonPack contient une adaptation spécifique des modèles/animations de dragons Ice and Fire.
+- GatePack contient une adaptation du portail de donjon de CitizenGuilds.
+- Les affiches disposent déjà d'une adaptation d'affichage.
+- La génération du pack ne couvre pas automatiquement tous les formats de modèles Java, les entités, les dimensions, les biomes, les particules ou les sons.
+
+Limites techniques relevées :
+- ModelResolver traite les blockstates `variants` simples ; les blockstates `multipart` ne sont pas résolus par cette voie.
+- Les modèles de blocs complexes/non cubiques ne sont pas tous convertibles par le rendu de cubes actuel.
+- Terralith et Regions Unexplored nécessitent une stratégie de correspondance de biomes Bedrock, pas une simple copie de textures.
+- Un pack de ressources Bedrock ne peut pas exécuter le code Java d'un mod. Les interactions, génération et comportements doivent être traduits côté serveur ou remplacés par des équivalents Bedrock.
+- Les sons doivent être déclarés dans le pack Bedrock et déclenchés par une adaptation serveur/client compatible ; copier uniquement les OGG ne suffit pas.
+
+## Développement en cours
+
+1. Cahier unique réservé aux joueurs Bedrock, remis à la connexion et après réapparition.
+2. Suppression de la boutique du menu et du bouton d'administration des guildes.
+3. Forçage de l'acceptation du pack de ressources Geyser.
+4. Correction de la génération du pack pour qu'un échec ne bloque pas définitivement les tentatives suivantes.
+5. Étude et adaptations par familles : blocs/objets, biomes, entités, sons, dimensions et interfaces.
+6. Audit direct du dépôt CitizenRift, notamment le mécanisme de faille, ses particules et le son de corne.
+7. Vérification des mises à jour des mods et mise à jour des mappings/adaptations à chaque évolution.
+
+## Critères de validation
+
+- Compilation NeoForge 1.21.1 / 21.1.215 réussie.
+- Pack chargé par Geyser et imposé à la connexion.
+- Tests sur un vrai client Bedrock (console si possible), pas uniquement sur Java.
+- Contrôle visuel des objets, blocs, armures, créatures, portail de guilde, faille, biomes et sons.
+- Vérification qu'aucune commande administrative n'est exposée par le cahier.
+- Toute ressource non convertie est signalée dans les logs plutôt que présentée comme compatible.
