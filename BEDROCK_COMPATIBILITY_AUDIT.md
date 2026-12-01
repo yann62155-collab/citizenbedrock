@@ -110,7 +110,7 @@ Les 35 définitions `minecraft:*` de Terralith conservent donc leur correspondan
 
 ### Préparation de la nouvelle API de biomes personnalisés Geyser
 
-Geyser PR #6829 (« Custom biome API, mappings, and generated Bedrock visuals ») propose une nouvelle API d'enregistrement et un format de fichier `custom_mappings` pour les biomes Java personnalisés. La proposition inclut l'ajout de définitions Bedrock dans le paquet réseau, ainsi qu'un petit pack Bedrock généré pour les couleurs de ciel, brouillard, eau, herbe et feuillage. **Au moment de cette génération, la PR est encore ouverte et n'est pas fusionnée dans Geyser stable.** Elle a toutefois été testée par son auteur sur les rendus Bedrock classique et Vibrant Visuals, avec des versions Java et Bedrock récentes.
+Geyser PR #6829 (« Custom biome API, mappings, and generated Bedrock visuals ») propose une nouvelle API d'enregistrement et un format de fichier `custom_mappings` pour les biomes Java personnalisés. La proposition inclut l'ajout de définitions Bedrock dans le paquet réseau, ainsi qu'un petit pack Bedrock généré pour les couleurs de ciel, brouillard, eau, herbe et feuillage. Le pack généré par cette proposition déclare Bedrock **1.26.0 minimum**. **Au moment de cette génération, la PR est encore ouverte et n'est pas fusionnée dans Geyser stable.** Elle a toutefois été testée par son auteur sur les rendus Bedrock classique et Vibrant Visuals, avec des versions Java et Bedrock récentes.
 
 CitizenBedrock prépare maintenant automatiquement le fichier `pack/geyser-custom-biomes.json` au format proposé par cette PR :
 - Les identifiants Java de tous les biomes trouvés dans les mods sont conservés comme clés.
