@@ -35,10 +35,17 @@ public final class EntityModelCompatibilityAudit {
         int animations = 0;
         int mutants = 0;
         int animals = 0;
+        List<String> animationPaths = new ArrayList<>();
+        List<String> texturePaths = new ArrayList<>();
+        for (String assetPath : assets.paths()) {
+            String lowerAsset = assetPath.toLowerCase(Locale.ROOT);
+            if (lowerAsset.contains("/animations/") && lowerAsset.endsWith(".json")) animationPaths.add(assetPath);
+            if (lowerAsset.contains("/textures/") && (lowerAsset.endsWith(".png") || lowerAsset.endsWith(".tga"))) texturePaths.add(assetPath);
+        }
+        animations = animationPaths.size();
 
         for (String path : assets.paths()) {
             String lower = path.toLowerCase(Locale.ROOT);
-            if (lower.contains("/animations/") && lower.endsWith(".json")) animations++;
             if (!lower.contains("/geo/") || !lower.endsWith(".json")) continue;
 
             JsonObject source = assets.json(path);
@@ -62,7 +69,18 @@ public final class EntityModelCompatibilityAudit {
             entry.addProperty("namespace", namespace);
             entry.addProperty("file", file);
             entry.addProperty("mutant_candidate", mutant);
+            String stem = file.toLowerCase(Locale.ROOT).replace(".geo.json", "").replace(".json", "");
+            List<String> matchedAnimations = matchingAssets(animationPaths, namespace, stem);
+            List<String> matchedTextures = matchingAssets(texturePaths, namespace, stem);
+            if (matchedTextures.isEmpty()) {
+                // Les textures GeckoLib ont souvent un nom d'espèce, mais pas toujours le même dossier que la géométrie.
+                matchedTextures = matchingAssets(texturePaths, namespace, speciesToken(stem));
+            }
             entry.addProperty("animal_candidate", animal);
+            entry.add("animation_candidates", GSON.toJsonTree(matchedAnimations));
+            entry.add("texture_candidates", GSON.toJsonTree(matchedTextures));
+            entry.addProperty("animation_match_count", matchedAnimations.size());
+            entry.addProperty("texture_match_count", matchedTextures.size());
             entry.addProperty("bedrock_conversion", "NOT_CONVERTED");
             geometries.add(entry);
         }
@@ -76,12 +94,32 @@ public final class EntityModelCompatibilityAudit {
         report.addProperty("source_format", "GeckoLib geometry JSON (minecraft:geometry)");
         report.addProperty("target_format", "Bedrock resource-pack entity geometry and client entity definitions");
         report.addProperty("conversion_status", "No entity geometry is claimed converted by this audit");
+        report.addProperty("geometry_with_animation_candidates", geometries.stream().filter(g -> g.get("animation_match_count").getAsInt() > 0).count());
+        report.addProperty("geometry_with_texture_candidates", geometries.stream().filter(g -> g.get("texture_match_count").getAsInt() > 0).count());
+        report.addProperty("matching_method", "same namespace and filename stem; species-token fallback for textures");
         report.add("candidates", GSON.toJsonTree(geometries));
 
         Path output = root.resolve("pack").resolve("entity-model-compatibility.json");
         Files.createDirectories(output.getParent());
         Files.writeString(output, GSON.toJson(report), StandardCharsets.UTF_8);
         return new Summary(geometries.size(), animations, mutants, animals);
+    }
+
+    private static List<String> matchingAssets(List<String> candidates, String namespace, String token) {
+        if (token == null || token.isBlank()) return List.of();
+        String nsPrefix = "assets/" + namespace + "/";
+        String needle = token.toLowerCase(Locale.ROOT);
+        return candidates.stream()
+                .filter(p -> p.startsWith(nsPrefix))
+                .filter(p -> p.toLowerCase(Locale.ROOT).contains(needle))
+                .limit(32)
+                .toList();
+    }
+
+    private static String speciesToken(String stem) {
+        String normalized = stem.replace("_geo", "").replace("_geometry", "");
+        String[] parts = normalized.split("[_\\-.]");
+        return parts.length == 0 ? normalized : parts[parts.length - 1];
     }
 
     private static boolean containsAny(String value, String... tokens) {
