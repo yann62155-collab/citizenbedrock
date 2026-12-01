@@ -72,11 +72,14 @@ public final class EntityModelCompatibilityAudit {
             entry.addProperty("geometry_identifiers", identifiers);
             entry.addProperty("mutant_candidate", mutant);
             String stem = file.toLowerCase(Locale.ROOT).replace(".geo.json", "").replace(".json", "");
+            String assetToken = identifierToken(identifiers);
+            if (assetToken.isBlank()) assetToken = speciesToken(stem);
             List<String> matchedAnimations = matchingAssets(animationPaths, namespace, stem);
+            if (matchedAnimations.isEmpty()) matchedAnimations = matchingAssets(animationPaths, namespace, assetToken);
             List<String> matchedTextures = matchingAssets(texturePaths, namespace, stem);
             if (matchedTextures.isEmpty()) {
                 // Les textures GeckoLib ont souvent un nom d'espèce, mais pas toujours le même dossier que la géométrie.
-                matchedTextures = matchingAssets(texturePaths, namespace, speciesToken(stem));
+                matchedTextures = matchingAssets(texturePaths, namespace, assetToken);
             }
             entry.addProperty("animal_candidate", animal);
             entry.add("animation_candidates", GSON.toJsonTree(matchedAnimations));
@@ -132,6 +135,17 @@ public final class EntityModelCompatibilityAudit {
                 .filter(p -> p.toLowerCase(Locale.ROOT).contains(needle))
                 .limit(32)
                 .toList();
+    }
+
+    private static String identifierToken(String identifiers) {
+        if (identifiers == null || identifiers.isBlank()) return "";
+        String[] ids = identifiers.toLowerCase(Locale.ROOT).split("\\s+");
+        for (String id : ids) {
+            int dot = id.lastIndexOf('.');
+            String token = dot >= 0 ? id.substring(dot + 1) : id;
+            if (!token.isBlank()) return token;
+        }
+        return "";
     }
 
     private static String speciesToken(String stem) {
