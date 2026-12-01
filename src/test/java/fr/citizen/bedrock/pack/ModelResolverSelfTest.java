@@ -43,7 +43,7 @@ public final class ModelResolverSelfTest {
                     {
                       "multipart": [
                         { "when": { "powered": "true" }, "apply": { "model": "test:block/two_cuboids" } },
-                        { "when": { "facing": "north" }, "apply": { "model": "test:block/two_cuboids" } }
+                        { "when": { "facing": "north" }, "apply": { "model": "test:block/two_cuboids_different" } }
                       ]
                     }
                     """, StandardCharsets.UTF_8);
@@ -124,6 +124,35 @@ public final class ModelResolverSelfTest {
                             "south": {"texture": "test:block/slab_side"},
                             "east": {"texture": "test:block/slab_side"},
                             "west": {"texture": "test:block/slab_side"}
+                          }
+                        }
+                      ]
+                    }
+                    """, StandardCharsets.UTF_8);
+            Files.writeString(blockModels.resolve("two_cuboids_different.json"), """
+                    {
+                      "textures": { "particle": "test:block/slab_side" },
+                      "elements": [
+                        {
+                          "from": [0, 0, 0], "to": [16, 8, 16],
+                          "faces": {
+                            "down": {"texture": "test:block/slab_side"},
+                            "up": {"texture": "test:block/slab_side"},
+                            "north": {"texture": "test:block/slab_side"},
+                            "south": {"texture": "test:block/slab_side"},
+                            "east": {"texture": "test:block/slab_side"},
+                            "west": {"texture": "test:block/slab_side"}
+                          }
+                        },
+                        {
+                          "from": [0, 8, 8], "to": [16, 16, 16],
+                          "faces": {
+                            "down": {"texture": "test:block/slab_top"},
+                            "up": {"texture": "test:block/slab_top"},
+                            "north": {"texture": "test:block/slab_top"},
+                            "south": {"texture": "test:block/slab_top"},
+                            "east": {"texture": "test:block/slab_top"},
+                            "west": {"texture": "test:block/slab_top"}
                           }
                         }
                       ]
@@ -219,6 +248,9 @@ public final class ModelResolverSelfTest {
             ModelResolver.BlockShape combinedMultipart = resolver.blockShape(compatibleParts);
             require(combinedMultipart != null && combinedMultipart.cuboids().size() == 4,
                     "compatible multipart pieces should merge into one multi-cuboid shape");
+            require(!combinedMultipart.cuboids().get(0).faces().key()
+                            .equals(combinedMultipart.cuboids().get(3).faces().key()),
+                    "multipart geometry should preserve different textures across combined models");
             require(resolver.blockShape(resolver.variants("test:multiple",
                             Map.of("facing", "north", "powered", "true"))) == null,
                     "multipart pieces with incompatible textures should remain unsupported");
@@ -246,6 +278,12 @@ public final class ModelResolverSelfTest {
             ModelResolver.BlockShape twoCuboids = resolver.blockShape("test:block/two_cuboids");
             require(twoCuboids != null && twoCuboids.cuboids().size() == 2,
                     "multi-cuboid models with shared face textures should be preserved");
+            ModelResolver.BlockShape differentCuboidTextures =
+                    new ModelResolver(AssetIndex.of(List.of(root))).blockShape("test:block/two_cuboids_different");
+            require(differentCuboidTextures != null && differentCuboidTextures.cuboids().size() == 2
+                            && !differentCuboidTextures.cuboids().get(0).faces().key()
+                            .equals(differentCuboidTextures.cuboids().get(1).faces().key()),
+                    "each cuboid should retain its own directional texture set");
             Files.writeString(blockModels.resolve("uv_rotated.json"), """
                     {
                       "textures": { "particle": "test:block/slab_side" },
@@ -329,6 +367,26 @@ public final class ModelResolverSelfTest {
             String blockMapping = Files.readString(geometryMappings.resolve("citizen_blocks.json"));
             require(blockMapping.contains("geometry.citizen.blocks."),
                     "Geyser block mapping must reference the generated partial geometry");
+            PackWriter variedTextureWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
+            variedTextureWriter.write(root.resolve("out/varied.mcpack"), root.resolve("out/varied-mappings"), List.of(),
+                    List.of(new PackWriter.BlockSlot("minecraft:note_block",
+                            "instrument=harp,note=4,powered=false",
+                            new PackWriter.BlockLook(differentCuboidTextures, 0, 0, 0, 1.0f))),
+                    "00000000-0000-0000-0000-000000000013",
+                    "00000000-0000-0000-0000-000000000014", "", 0);
+            try (java.util.zip.ZipFile variedZip = new java.util.zip.ZipFile(root.resolve("out/varied.mcpack").toFile())) {
+                String variedGeometry = new String(variedZip.getInputStream(variedZip.stream()
+                        .filter(entry -> entry.getName().startsWith("models/blocks/citizen_")
+                                && entry.getName().endsWith(".geo.json"))
+                        .findFirst().orElseThrow()).readAllBytes(), StandardCharsets.UTF_8);
+                require(variedGeometry.contains("citizen_cube_0_up")
+                                && variedGeometry.contains("citizen_cube_1_up"),
+                        "each geometry cuboid face should reference its own material instance");
+            }
+            String variedMapping = Files.readString(root.resolve("out/varied-mappings/citizen_blocks.json"));
+            require(variedMapping.contains("citizen_cube_0_up")
+                            && variedMapping.contains("citizen_cube_1_up"),
+                    "block mappings should define all generated per-cuboid material instances");
             PackWriter uvWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
             uvWriter.write(root.resolve("out/uv.mcpack"), root.resolve("out/uv-mappings"), List.of(),
                     List.of(new PackWriter.BlockSlot("minecraft:note_block",
