@@ -236,8 +236,9 @@ public final class BridgeManager {
         Map<String, String> env = builder.environment();
         // Réglages de Geyser passés par variables d'environnement (prioritaires sur son fichier de config).
         env.put("GEYSER_BEDROCK_ADDRESS", "0.0.0.0");
-        // Le pack Citizen doit être téléchargé et appliqué, pas simplement proposé facultativement.
-        env.put("GEYSER_BEDROCK_FORCE_RESOURCE_PACKS", "true");
+        // Geyser doit envoyer le pack et activer les mappings custom générés par CitizenBedrock.
+        env.put("GEYSER_FORCE_RESOURCE_PACKS", "true");
+        env.put("GEYSER_GAMEPLAY_ENABLE_CUSTOM_CONTENT", "true");
         env.put("GEYSER_BEDROCK_PORT", String.valueOf(cfg.portBedrock));
         env.put("GEYSER_BEDROCK_TRANSPORT", cfg.portWebrtc > 0 ? "both" : "nethernet");
         if (cfg.portWebrtc > 0) env.put("GEYSER_BEDROCK_WEBRTC_PORT", String.valueOf(cfg.portWebrtc));
