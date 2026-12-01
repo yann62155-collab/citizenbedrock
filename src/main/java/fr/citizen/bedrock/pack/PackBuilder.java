@@ -302,7 +302,7 @@ public final class PackBuilder {
         report.add("asset_files_by_category", categoryCounts);
         report.addProperty("asset_inventory_scope", "Index effectif : premier fichier retenu par chemin assets/ lorsque plusieurs mods fournissent le même chemin.");
         JsonArray limitations = new JsonArray();
-        limitations.add("Les blocs à un seul cuboïde sans rotation interne (dont dalles, tapis, plaques de pression et trappes simples) peuvent recevoir une géométrie Bedrock. Les modèles à plusieurs éléments, multipart composites, éléments pivotés et rendus spéciaux restent à adapter.");
+        limitations.add("Les blocs à un ou plusieurs cuboïdes sans rotation interne sont convertis lorsque les textures sont communes par face (dont dalles, tapis, plaques de pression, trappes et certains modèles composites). Les modèles multi-éléments avec textures différentes par cuboïde, multipart composites, éléments pivotés et rendus spéciaux restent à adapter.");
         limitations.add("Les textures des géométries partielles simples sont normalisées en 16x16 ; les textures des cubes classiques conservent leur résolution et leurs animations.");
         limitations.add("Les biomes Java sont détaillés dans biome-compatibility.json ; les profils vanilla proposés sont indicatifs et ne sont pas appliqués par Geyser officiel.");
         limitations.add("Les dimensions, structures et générateurs Java sont inventoriés séparément mais ne sont pas exécutés par Bedrock.");
