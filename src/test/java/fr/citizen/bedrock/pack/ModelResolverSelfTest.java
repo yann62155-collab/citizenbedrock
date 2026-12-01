@@ -276,7 +276,7 @@ public final class ModelResolverSelfTest {
                         .filter(entry -> entry.getName().startsWith("models/blocks/citizen_")
                                 && entry.getName().endsWith(".geo.json"))
                         .findFirst().orElseThrow()).readAllBytes(), StandardCharsets.UTF_8);
-                require(geometryJson.contains("\\"uv_rotation\\": 90"),
+                require(geometryJson.contains("\"uv_rotation\": 90"),
                         "Bedrock geometry must contain the converted face UV rotation");
             }
 
