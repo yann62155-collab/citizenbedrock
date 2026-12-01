@@ -57,6 +57,7 @@ public final class PackWriter {
     private final Map<String, byte[]> files = new TreeMap<>();
     private final Map<String, String> terrainKeys = new LinkedHashMap<>();
     private final Map<String, String> renderMethods = new LinkedHashMap<>();
+    private final JsonArray flipbooks = new JsonArray();
 
     public PackWriter(Images images) {
         this.images = images;
@@ -153,6 +154,9 @@ public final class PackWriter {
         });
         terrain.add("texture_data", terrainData);
         files.put("textures/terrain_texture.json", GSON.toJson(terrain).getBytes(StandardCharsets.UTF_8));
+        if (!flipbooks.isEmpty()) {
+            files.put("textures/flipbook_textures.json", GSON.toJson(flipbooks).getBytes(StandardCharsets.UTF_8));
+        }
 
         byte[] itemJson = GSON.toJson(itemMappings).getBytes(StandardCharsets.UTF_8);
         byte[] blockJson = GSON.toJson(blockMappings).getBytes(StandardCharsets.UTF_8);
@@ -286,13 +290,25 @@ public final class PackWriter {
         String n = ModelResolver.norm(tex);
         String key = "citizen_" + sanitize(n.replace(':', '_')) + (tinted ? "_tint" : "");
         if (terrainKeys.containsKey(key)) return key;
-        BufferedImage img = images.texture(n);
+        Images.Animation animation = images.animation(n);
+        BufferedImage img = animation == null ? images.texture(n) : animation.sheet();
         if (img == null) return null;
         if (tinted) img = Images.tint(img, Images.FOLIAGE);
         String path = "textures/citizen/blocks/" + key.substring("citizen_".length());
         files.put(path + ".png", Images.png(img));
         terrainKeys.put(key, path);
         renderMethods.put(key, Images.renderMethod(img));
+        if (animation != null) {
+            JsonObject flipbook = new JsonObject();
+            flipbook.addProperty("flipbook_texture", path);
+            flipbook.addProperty("atlas_tile", path);
+            flipbook.addProperty("ticks_per_frame", animation.ticksPerFrame());
+            flipbook.addProperty("blend_frames", false);
+            JsonArray frames = new JsonArray();
+            animation.frames().forEach(frames::add);
+            flipbook.add("frames", frames);
+            flipbooks.add(flipbook);
+        }
         return key;
     }
 
