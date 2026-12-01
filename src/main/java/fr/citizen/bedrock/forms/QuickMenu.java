@@ -60,7 +60,7 @@ public final class QuickMenu {
         }
         if (mods.isLoaded("citizenmedical")) entries.add(new Entry("Mon état de santé", "textures/items/paper", () -> run(player, "medical")));
         if (mods.isLoaded("citizenquetes")) entries.add(new Entry("Mes quêtes\n§8consulter ou abandonner", "textures/items/book_writable", () -> run(player, "quete")));
-        if (mods.isLoaded("citizenmancie")) entries.add(new Entry("Grimoire\n§8lancer un sort", "textures/items/book_enchanted", () -> CitizenExtrasBridge.openSpells(player)));
+        if (mods.isLoaded("citizenvote")) {\n            entries.add(new Entry("Voter pour Citizen", "textures/items/emerald", () -> run(player, "vote")));\n            entries.add(new Entry("Classement des votes", "textures/items/trophy", () -> run(player, "vote top")));\n            entries.add(new Entry("Mes votes", "textures/items/paper", () -> run(player, "vote stats")));\n        }\n        if (mods.isLoaded("citizenmancie")) entries.add(new Entry("Grimoire\n§8lancer un sort", "textures/items/book_enchanted", () -> CitizenExtrasBridge.openSpells(player)));
         if (mods.isLoaded("citizenfactions")) entries.add(new Entry("Faction\n§8(/factions)", "textures/items/banner_pattern", () -> run(player, "factions")));
         if (mods.isLoaded("citizenguilds")) entries.add(new Entry("Guilde\n§8membres, banque, donjons", "textures/items/iron_sword", () -> CitizenExtrasBridge.openGuild(player)));
         if (mods.isLoaded("iceandfire")) entries.add(new Entry("Bestiaire\n§8dragons et créatures", "textures/items/book_normal", () -> BestiaryBridge.openFromInventory(player)));
