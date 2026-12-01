@@ -58,6 +58,7 @@ public final class CitizenBedrock {
                 fr.citizen.bedrock.forms.QuickMenu.tick(sp);
                 ConsoleMounts.tick(sp);
                 fr.citizen.bedrock.forms.PosterBridge.tick(sp);
+                fr.citizen.bedrock.forms.RiftSkyBedrockBridge.tick(sp);
             }
         });
         NeoForge.EVENT_BUS.addListener(this::onRightClickItem);
