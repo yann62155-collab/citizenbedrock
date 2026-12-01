@@ -104,13 +104,13 @@ Limites techniques relevées :
 
 Le dépôt GitHub `citizenguilds` contient la classe `RiftHorn` :
 - `DungeonService.placePortal` appelle `RiftHorn.play(server, ground)` ;
-- le rayon est lu depuis `DungeonData.hornRadius()` (la valeur réelle doit être vérifiée dans la version compilée installée) ;
+- le rayon est lu depuis `DungeonData.hornRadius()` ; la valeur par défaut et la valeur de repli au chargement d'une ancienne sauvegarde sont bien **1 000 blocs** ;
 - le paquet sonore Java est envoyé avec `SoundSource.MASTER`, indépendant du curseur « Musique » ;
 - le code source prépare aussi un pack Bedrock `CitizenGuildsSons.mcpack` dans le dossier Geyser.
 
 **Blocage de déploiement :** le JAR `citizenguilds-0.1.0.jar` de l'archive reçue ne contient pas cette classe, le fichier OGG, ni le pack Bedrock. Il faut donc reconstruire et installer le JAR CitizenGuilds contenant ces ressources avant de considérer la corne comme fonctionnelle sur Java ou Bedrock.
 
-Le convertisseur générique CitizenBedrock copie également les OGG déclarés dans les `sounds.json` des mods chargés, dans son propre pack. Le déclenchement côté Bedrock et l'acceptation des deux packs doivent encore être testés sur un vrai client console.
+Le convertisseur générique CitizenBedrock copie également les OGG déclarés dans les `sounds.json` des mods chargés, dans son propre pack ; le test de régression vérifie désormais la copie du fichier et la catégorie Bedrock `neutral` (hors curseur Musique). Le déclenchement côté Bedrock et l'acceptation des deux packs doivent encore être testés sur un vrai client console.
 
 ## Développement en cours
 
