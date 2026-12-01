@@ -52,14 +52,32 @@ public final class ModelResolver {
         }
     }
 
+    /** Rotation d'un élément de modèle Java autour d'un pivot, sur un seul axe. */
+    public record ElementRotation(String axis, double angle, double[] origin) {
+        public ElementRotation {
+            origin = origin.clone();
+        }
+    }
+
     /** Un cuboïde dans le repère du modèle Java (0..16). */
-    public record Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations) {
+    public record Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations,
+                         ElementRotation rotation) {
         public Cuboid(double[] from, double[] to) {
-            this(from, to, Map.of());
+            this(from, to, Map.of(), null);
+        }
+
+        public Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations) {
+            this(from, to, uvRotations, null);
         }
 
         public Cuboid {
+            from = from.clone();
+            to = to.clone();
             uvRotations = Map.copyOf(uvRotations);
+        }
+
+        public boolean rotated() {
+            return rotation != null && Math.abs(rotation.angle()) > 1.0e-6;
         }
     }
 
@@ -71,18 +89,54 @@ public final class ModelResolver {
 
         public double[] from() {
             double[] out = {16, 16, 16};
-            for (Cuboid cube : cuboids) for (int i = 0; i < 3; i++) out[i] = Math.min(out[i], cube.from()[i]);
+            for (Cuboid cube : cuboids) {
+                double[][] bounds = bounds(cube);
+                for (int i = 0; i < 3; i++) out[i] = Math.min(out[i], bounds[0][i]);
+            }
             return out;
         }
 
         public double[] to() {
             double[] out = {0, 0, 0};
-            for (Cuboid cube : cuboids) for (int i = 0; i < 3; i++) out[i] = Math.max(out[i], cube.to()[i]);
+            for (Cuboid cube : cuboids) {
+                double[][] bounds = bounds(cube);
+                for (int i = 0; i < 3; i++) out[i] = Math.max(out[i], bounds[1][i]);
+            }
             return out;
         }
 
+        private static double[][] bounds(Cuboid cube) {
+            double[] min = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY};
+            double[] max = {Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
+            double[] from = cube.from(), to = cube.to();
+            for (int mask = 0; mask < 8; mask++) {
+                double[] p = {
+                        (mask & 1) == 0 ? from[0] : to[0],
+                        (mask & 2) == 0 ? from[1] : to[1],
+                        (mask & 4) == 0 ? from[2] : to[2]
+                };
+                ElementRotation r = cube.rotation();
+                if (r != null && Math.abs(r.angle()) > 1.0e-6) {
+                    double[] o = r.origin();
+                    double x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2];
+                    double a = Math.toRadians(r.angle()), c = Math.cos(a), s = Math.sin(a);
+                    switch (r.axis()) {
+                        case "x" -> { p[1] = o[1] + y * c - z * s; p[2] = o[2] + y * s + z * c; }
+                        case "y" -> { p[0] = o[0] + x * c + z * s; p[2] = o[2] - x * s + z * c; }
+                        case "z" -> { p[0] = o[0] + x * c - y * s; p[1] = o[1] + x * s + y * c; }
+                        default -> { }
+                    }
+                }
+                for (int i = 0; i < 3; i++) {
+                    min[i] = Math.min(min[i], p[i]);
+                    max[i] = Math.max(max[i], p[i]);
+                }
+            }
+            return new double[][]{min, max};
+        }
+
         public boolean fullCube() {
-            if (cuboids.size() != 1) return false;
+            if (cuboids.size() != 1 || cuboids.get(0).rotated()) return false;
             double[] from = from();
             double[] to = to();
             return close(from[0], 0) && close(from[1], 0) && close(from[2], 0)
@@ -94,6 +148,10 @@ public final class ModelResolver {
             for (Cuboid cube : cuboids) {
                 key.append(java.util.Arrays.toString(cube.from())).append(java.util.Arrays.toString(cube.to()))
                         .append(new java.util.TreeMap<>(cube.uvRotations()));
+                if (cube.rotation() != null) {
+                    key.append(cube.rotation().axis()).append(cube.rotation().angle())
+                            .append(java.util.Arrays.toString(cube.rotation().origin()));
+                }
             }
             return key.toString();
         }
@@ -288,7 +346,9 @@ public final class ModelResolver {
                 for (JsonElement elementValue : elements) {
                     if (!elementValue.isJsonObject()) return null;
                     JsonObject element = elementValue.getAsJsonObject();
-                    if (element.has("rotation") || !element.has("faces") || !element.get("faces").isJsonObject()) return null;
+                    if (!element.has("faces") || !element.get("faces").isJsonObject()) return null;
+                    ElementRotation elementRotation = parseElementRotation(element);
+                    if (element.has("rotation") && elementRotation == null) return null;
                     double[] from = vector(element, "from");
                     double[] to = vector(element, "to");
                     for (int i = 0; i < 3; i++) {
@@ -316,13 +376,30 @@ public final class ModelResolver {
                     if (resolved == null) return null;
                     if (commonFaces != null && !commonFaces.key().equals(resolved.key())) return null;
                     commonFaces = resolved;
-                    cuboids.add(new Cuboid(from, to, uvRotations));
+                    cuboids.add(new Cuboid(from, to, uvRotations, elementRotation));
                 }
                 return commonFaces == null ? null : new BlockShape(commonFaces, List.copyOf(cuboids));
             }
             current = m.has("parent") ? norm(m.get("parent").getAsString()) : null;
         }
         return null;
+    }
+
+    private static ElementRotation parseElementRotation(JsonObject element) {
+        if (!element.has("rotation")) return null;
+        if (!element.get("rotation").isJsonObject()) return null;
+        JsonObject rotation = element.getAsJsonObject("rotation");
+        if (!rotation.has("origin") || !rotation.has("axis") || !rotation.has("angle")) return null;
+        if (rotation.has("rescale") && rotation.get("rescale").getAsBoolean()) return null;
+        String axis = rotation.get("axis").getAsString();
+        if (!Set.of("x", "y", "z").contains(axis)) return null;
+        double angle = rotation.get("angle").getAsDouble();
+        if (!Double.isFinite(angle) || angle < -45 || angle > 45) return null;
+        double step = angle / 22.5;
+        if (Math.abs(step - Math.rint(step)) > 1.0e-6) return null;
+        double[] origin = vector(rotation, "origin");
+        for (double coordinate : origin) if (coordinate < -16 || coordinate > 32) return null;
+        return new ElementRotation(axis, angle, origin);
     }
 
     private static double[] vector(JsonObject object, String key) {
