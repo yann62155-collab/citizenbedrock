@@ -362,7 +362,7 @@ public final class PackBuilder {
 
     // ------------------------------------------------------------------ blocs
 
-    /** Choisit un état vanilla réservé pour chaque apparence de bloc plein moddé. */
+    /** Choisit un état vanilla réservé pour chaque apparence de bloc moddé prise en charge. */
     private static Map<Integer, Integer> buildBlocks(ModelResolver models, List<PackWriter.BlockSlot> slots) {
         Map<Integer, Integer> overrides = new HashMap<>();
         // 1) les blocs musicaux et fils de redstone réels gardent un seul état (la console ne voit pas la différence)
