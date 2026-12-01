@@ -64,23 +64,31 @@ public final class ModelResolver {
 
     /** Un cuboïde dans le repère du modèle Java (0..16). */
     public record Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations,
-                         ElementRotation rotation, CubeFaces faces) {
+                         Map<String, double[]> faceUvs, ElementRotation rotation, CubeFaces faces) {
         public Cuboid(double[] from, double[] to) {
-            this(from, to, Map.of(), null, null);
+            this(from, to, Map.of(), Map.of(), null, null);
         }
 
         public Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations) {
-            this(from, to, uvRotations, null, null);
+            this(from, to, uvRotations, Map.of(), null, null);
         }
 
         public Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations, ElementRotation rotation) {
-            this(from, to, uvRotations, rotation, null);
+            this(from, to, uvRotations, Map.of(), rotation, null);
+        }
+
+        public Cuboid(double[] from, double[] to, Map<String, Integer> uvRotations,
+                      ElementRotation rotation, CubeFaces faces) {
+            this(from, to, uvRotations, Map.of(), rotation, faces);
         }
 
         public Cuboid {
             from = from.clone();
             to = to.clone();
             uvRotations = Map.copyOf(uvRotations);
+            Map<String, double[]> uvCopy = new HashMap<>();
+            faceUvs.forEach((face, uv) -> uvCopy.put(face, uv.clone()));
+            faceUvs = Map.copyOf(uvCopy);
         }
 
         public boolean rotated() {
@@ -165,6 +173,8 @@ public final class ModelResolver {
                 key.append(java.util.Arrays.toString(cube.from())).append(java.util.Arrays.toString(cube.to()))
                         .append(new java.util.TreeMap<>(cube.uvRotations()))
                         .append(cube.faces() == null ? faces.key() : cube.faces().key());
+                new java.util.TreeMap<>(cube.faceUvs()).forEach((face, uv) ->
+                        key.append(face).append(java.util.Arrays.toString(uv)));
                 if (cube.rotation() != null) {
                     key.append(cube.rotation().axis()).append(cube.rotation().angle()).append(cube.rotation().rescale())
                             .append(java.util.Arrays.toString(cube.rotation().origin()));
@@ -400,6 +410,7 @@ public final class ModelResolver {
                     JsonObject sourceFaces = element.getAsJsonObject("faces");
                     Map<String, String> faceTextures = new HashMap<>();
                     Map<String, Integer> uvRotations = new HashMap<>();
+                    Map<String, double[]> faceUvs = new HashMap<>();
                     Set<String> tinted = new java.util.HashSet<>();
                     for (String face : FACES) {
                         if (!sourceFaces.has(face)) {
@@ -412,13 +423,22 @@ public final class ModelResolver {
                         int uvRotation = definition.has("rotation") ? definition.get("rotation").getAsInt() : 0;
                         if (uvRotation != 0 && uvRotation != 90 && uvRotation != 180 && uvRotation != 270) return null;
                         if (uvRotation != 0) uvRotations.put(face, uvRotation);
+                        if (definition.has("uv")) {
+                            JsonArray uv = definition.getAsJsonArray("uv");
+                            if (uv.size() != 4) return null;
+                            double u1 = uv.get(0).getAsDouble(), v1 = uv.get(1).getAsDouble();
+                            double u2 = uv.get(2).getAsDouble(), v2 = uv.get(3).getAsDouble();
+                            if (!Double.isFinite(u1) || !Double.isFinite(v1) || !Double.isFinite(u2) || !Double.isFinite(v2)
+                                    || u2 < u1 || v2 < v1) return null;
+                            faceUvs.put(face, new double[]{u1, v1, u2, v2});
+                        }
                         faceTextures.put(face, definition.get("texture").getAsString());
                         if (definition.has("tintindex")) tinted.add(face);
                     }
                     CubeFaces resolved = build(faceTextures, textures, tinted);
                     if (resolved == null) return null;
                     if (commonFaces == null) commonFaces = resolved;
-                    cuboids.add(new Cuboid(from, to, uvRotations, elementRotation, resolved));
+                    cuboids.add(new Cuboid(from, to, uvRotations, faceUvs, elementRotation, resolved));
                 }
                 return commonFaces == null ? null : new BlockShape(commonFaces, List.copyOf(cuboids));
             }
