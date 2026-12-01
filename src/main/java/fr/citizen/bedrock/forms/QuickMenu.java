@@ -53,6 +53,7 @@ public final class QuickMenu {
                 "textures/items/saddle", () -> fr.citizen.bedrock.ConsoleMounts.dismount(player)));
         if (mods.isLoaded("citizenhub")) entries.add(new Entry("Registre du Royaume\n§8toutes les fonctions (/citizen)", "textures/items/book_writable", () -> run(player, "citizen")));
         if (mods.isLoaded("citizeneconomy")) entries.add(new Entry("Banque & factures\n§8économie (/ceconomy)", "textures/items/gold_ingot", () -> run(player, "ceconomy")));
+        if (mods.isLoaded("citizenquetes")) entries.add(new Entry("Mes quêtes\n§8consulter ou abandonner", "textures/items/book_writable", () -> run(player, "quete")));
         if (mods.isLoaded("citizenmancie")) entries.add(new Entry("Grimoire\n§8lancer un sort", "textures/items/book_enchanted", () -> CitizenExtrasBridge.openSpells(player)));
         if (mods.isLoaded("citizenfactions")) entries.add(new Entry("Faction\n§8(/factions)", "textures/items/banner_pattern", () -> run(player, "factions")));
         if (mods.isLoaded("citizenguilds")) entries.add(new Entry("Guilde\n§8membres, banque, donjons", "textures/items/iron_sword", () -> CitizenExtrasBridge.openGuild(player)));
