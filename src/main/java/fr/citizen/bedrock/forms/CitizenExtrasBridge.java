@@ -88,6 +88,10 @@ public final class CitizenExtrasBridge {
                     player.server.execute(() -> guildHome(player, snapshot));
                     return true;
                 }
+                case "citizenguilds:rift_sky_state" -> {
+                    RiftSkyBedrockBridge.setActive((boolean) get(payload, "active"));
+                    return true;
+                }
                 default -> {
                     return false;
                 }
