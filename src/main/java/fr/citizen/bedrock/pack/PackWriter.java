@@ -50,7 +50,7 @@ public final class PackWriter {
     public record BlockSlot(String javaBlock, String properties, BlockLook look) {
     }
 
-    public record Result(boolean changed, int version, int items, int blocks, int textures, String hash) {
+    public record Result(boolean changed, int version, int items, int blocks, int textures, int animatedTextures, String hash) {
     }
 
     private final Images images;
@@ -192,7 +192,7 @@ public final class PackWriter {
         writeIfDifferent(mappingsDir.resolve("citizen_items.json"), itemJson);
         writeIfDifferent(mappingsDir.resolve("citizen_blocks.json"), blockJson);
         return new Result(changed, version, items.size(), overridesByBlock.values().stream().mapToInt(JsonObject::size).sum(),
-                terrainKeys.size(), hash);
+                terrainKeys.size(), flipbooks.size(), hash);
     }
 
     /** Armure portée : « attachable » Bedrock avec la texture de l'armure du mod sur le modèle d'armure du joueur. */
