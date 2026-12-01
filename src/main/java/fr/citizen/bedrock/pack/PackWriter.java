@@ -308,10 +308,24 @@ public final class PackWriter {
         for (ModelResolver.Cuboid cuboid : look.shape().cuboids()) {
             double[] from = cuboid.from();
             double[] to = cuboid.to();
+            ModelResolver.ElementRotation elementRotation = cuboid.rotation();
+            if (elementRotation != null && elementRotation.rescale()) {
+                double[] pivot = elementRotation.origin();
+                double factor = 1.0 / Math.cos(Math.toRadians(Math.abs(elementRotation.angle())));
+                for (int axis = 0; axis < 3; axis++) {
+                    if (axis == "x".indexOf(elementRotation.axis())) continue;
+                    if (elementRotation.axis().equals("x") && axis == 0
+                            || elementRotation.axis().equals("y") && axis == 1
+                            || elementRotation.axis().equals("z") && axis == 2) continue;
+                    double a = pivot[axis] + (from[axis] - pivot[axis]) * factor;
+                    double b = pivot[axis] + (to[axis] - pivot[axis]) * factor;
+                    from[axis] = Math.min(a, b);
+                    to[axis] = Math.max(a, b);
+                }
+            }
             JsonObject cube = new JsonObject();
             cube.add("origin", array(from[0] - 8, from[1], from[2] - 8));
             cube.add("size", array(to[0] - from[0], to[1] - from[1], to[2] - from[2]));
-            ModelResolver.ElementRotation elementRotation = cuboid.rotation();
             if (elementRotation != null && Math.abs(elementRotation.angle()) > 1.0e-6) {
                 double[] pivot = elementRotation.origin();
                 cube.add("pivot", array(pivot[0] - 8, pivot[1], pivot[2] - 8));
