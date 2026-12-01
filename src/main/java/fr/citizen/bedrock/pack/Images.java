@@ -58,14 +58,14 @@ public final class Images {
      */
     public Animation animation(String tex) {
         String n = ModelResolver.norm(tex);
+        JsonObject meta = assets.json(ModelResolver.texturePath(n) + ".mcmeta");
+        if (meta == null || !meta.has("animation") || !meta.get("animation").isJsonObject()) return null;
         byte[] imageBytes = assets.read(ModelResolver.texturePath(n));
         if (imageBytes == null) return null;
         try {
             BufferedImage raw = ImageIO.read(new ByteArrayInputStream(imageBytes));
             if (raw == null || raw.getHeight() <= raw.getWidth() || raw.getHeight() % raw.getWidth() != 0) return null;
             int frameCount = raw.getHeight() / raw.getWidth();
-            JsonObject meta = assets.json(ModelResolver.texturePath(n) + ".mcmeta");
-            if (meta == null || !meta.has("animation") || !meta.get("animation").isJsonObject()) return null;
             JsonObject animation = meta.getAsJsonObject("animation");
             int defaultTime = animation.has("frametime") ? Math.max(1, animation.get("frametime").getAsInt()) : 1;
             List<int[]> sourceFrames = new ArrayList<>();
