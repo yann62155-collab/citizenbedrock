@@ -174,6 +174,7 @@ public final class PackBuilder {
 
             Path packFile = geyserFolder.resolve("packs").resolve("CitizenTextures.mcpack");
             PackWriter writer = new PackWriter(images);
+            int sounds = SoundPack.build(assets, writer);
             int dragons = 0;
             if (ModList.get().isLoaded("iceandfire")) {
                 Map<String, Double> rootScale = new HashMap<>();
@@ -197,7 +198,7 @@ public final class PackBuilder {
             itemModels = cmds;
             dragonModels = dragons > 0;
             gateModel = gate;
-            summary = result.items() + " objets, " + result.blocks() + " blocs" + (dragons > 0 ? ", " + dragons + " modèles de dragons" : "")
+            summary = result.items() + " objets, " + result.blocks() + " blocs" + (sounds > 0 ? ", " + sounds + " sons" : "") + (dragons > 0 ? ", " + dragons + " modèles de dragons" : "")
                     + " (pack v" + result.version()
                     + (result.changed() ? ", mis à jour" : "") + ")";
             built = true;
