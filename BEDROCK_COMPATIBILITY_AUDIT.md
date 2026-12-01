@@ -45,6 +45,18 @@ Ces nombres décrivent les fichiers présents dans les JAR, pas le nombre de res
 
 Analyse des définitions audio Java de l'archive : 602 événements déclarés, 1 157 variantes OGG directement référencées et 241 références sans fichier OGG correspondant. Le convertisseur Bedrock ajouté traite les variantes OGG simples ; les références d'événements en chaîne et les formats non OGG restent à examiner séparément.
 
+## Commandes joueur vérifiées dans les sources des mods
+
+- **Citizen Economy** : `/ceconomy bank`, `/ceconomy company`, `/ceconomy create`, `/ceconomy announcements`, `/ceconomy web`. Les branches `admin`, `treasury`, `chest` et les outils Discord staff sont exclues du cahier.
+- **Citizen Quêtes** : `/quete` et `/quete abandonner`. La racine `/quetes` est réservée OP et n'est pas ajoutée.
+- **Citizen Medical** : `/medical` affiche son propre état. `examiner` et `soigner` dépendent du rôle médecin ; les commandes de blessure, guérison globale, hôpital et rechargement sont réservées OP.
+- **Citizen Vote** : `/vote`, `/vote verifier`, `/vote top`, `/vote stats`. Toute la branche `/vote admin` est exclue.
+- **Citizen Factions** : `/factions` ouvre l'interface joueur ; les sous-commandes `/factions admin` sont protégées par `Admins::is`. Les contrôles de faction et de grade sont aussi revérifiés dans l'interface.
+- **Citizen Voice** : `/voix` est la commande joueur ; les sous-commandes statut/code/voir/déconnecter/recharger sont réservées au staff.
+- **CitizenHub** : le raccourci `/citizen` n'est pas utilisé comme rubrique du cahier, car sa découverte automatique ajoute aussi les commandes staff pour les comptes qui ont les permissions.
+
+Les autres rubriques sont ajoutées uniquement après vérification de leur commande ou de leur API de menu. Une fonctionnalité qui n'a pas de commande joueur dédiée peut être reliée directement à son API serveur dans une adaptation spécifique.
+
 ## État du code CitizenBedrock observé
 
 - PackBuilder parcourt les répertoires `assets` des mods chargés.
