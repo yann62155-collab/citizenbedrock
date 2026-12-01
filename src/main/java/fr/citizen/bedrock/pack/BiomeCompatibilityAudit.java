@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
@@ -75,7 +77,12 @@ public final class BiomeCompatibilityAudit {
 
         JsonObject report = new JsonObject();
         report.addProperty("generated_at_utc", Instant.now().toString());
-        report.addProperty("status", "INVENTORIED_ONLY_STOCK_GEYSER_CUSTOM_BIOME_REGISTRATION_NOT_AVAILABLE");
+        report.addProperty("status", "INVENTORIED_AND_GEYSER_PR_6829_MAPPINGS_GENERATED_UNVERIFIED");
+        report.addProperty("geyser_custom_biome_mapping_schema", "Geyser PR #6829, format_version 1");
+        report.addProperty("geyser_custom_biome_mapping_file", "pack/geyser-custom-biomes.json");
+        report.addProperty("geyser_custom_biome_mapping_count", biomes.size());
+        report.addProperty("geyser_custom_biome_mappings_ready", true);
+        report.addProperty("geyser_custom_biome_mappings_active", false);
         report.addProperty("count", biomes.size());
         report.addProperty("unreadable_definitions", unreadable);
         report.addProperty("duplicate_resource_ids", duplicateDefinitions.size());
@@ -83,7 +90,7 @@ public final class BiomeCompatibilityAudit {
         report.addProperty("official_geyser_custom_biome_registration", false);
         report.addProperty("official_geyser_unknown_biome_behavior",
                 "Unknown Java biome identifiers fall back to a vanilla biome chosen from the current dimension; this does not preserve per-biome colors.");
-        report.addProperty("important", "recommended_vanilla_profile is a diagnostic suggestion only. It is not installed or applied to chunks, because stock Geyser does not expose a supported custom-biome mapping API.");
+        report.addProperty("important", "A Geyser custom-biome mappings file is generated for the schema proposed in PR #6829. That PR is not merged into stock Geyser at generation time, so the file is prepared but not active on standard Geyser. Install only with a Geyser build that includes this feature.");
 
         JsonArray definitions = new JsonArray();
         JsonArray experimentalMappings = new JsonArray();
@@ -135,17 +142,80 @@ public final class BiomeCompatibilityAudit {
         report.add("duplicate_resource_ids", toJsonObject(duplicateDefinitions));
         report.add("vanilla_profile_suggestions", experimentalMappings);
 
+        JsonObject geyserMappings = new JsonObject();
+        geyserMappings.addProperty("format_version", 1);
+        JsonObject customBiomes = new JsonObject();
+        for (BiomeSource source : biomes.values()) {
+            customBiomes.add(source.id(), toGeyserMapping(source.id(), source.definition()));
+        }
+        geyserMappings.add("biomes", customBiomes);
+        Path mappingsOutput = root.resolve("pack").resolve("geyser-custom-biomes.json");
+        Files.createDirectories(mappingsOutput.getParent());
+        Files.writeString(mappingsOutput, GSON.toJson(geyserMappings), StandardCharsets.UTF_8);
+
         JsonArray limitations = new JsonArray();
         limitations.add("La génération et le biome Java restent inchangés côté serveur.");
-        limitations.add("Les identifiants de biomes personnalisés ne peuvent pas être enregistrés comme nouveaux biomes Bedrock par le Geyser officiel vérifié.");
+        limitations.add("Le fichier geyser-custom-biomes.json suit le format proposé par Geyser PR #6829 ; il ne fonctionne qu'avec une version de Geyser qui intègre cette fonctionnalité.");
+        limitations.add("Le Geyser officiel stable sans cette fonctionnalité ignore ce mapping : il ne doit pas être présenté comme actif ni copié dans sa configuration de production.");
         limitations.add("Un pack de ressources Bedrock seul ne peut pas cibler de façon fiable les couleurs d'un identifiant de biome Java inconnu.");
-        limitations.add("Les suggestions de profils vanilla ne modifient pas les chunks : elles servent à préparer une stratégie de compatibilité et à vérifier les biomes en jeu.");
+        limitations.add("Les suggestions de profils vanilla restent diagnostiques ; le nouveau mapping expérimental utilise les vrais identifiants Java et leurs couleurs, mais son activation nécessite Geyser PR #6829 ou une version ultérieure intégrant la même API.");
+        limitations.add("Les biomes minecraft:* redéfinis par des mods reçoivent un identifiant Bedrock citizenbedrock:* dédié afin de préserver leurs couleurs sans écraser un identifiant Bedrock réservé.");
         report.add("known_limitations", limitations);
 
         Path output = root.resolve("pack").resolve("biome-compatibility.json");
         Files.createDirectories(output.getParent());
         Files.writeString(output, GSON.toJson(report), StandardCharsets.UTF_8);
         return biomes.size();
+    }
+
+    /**
+     * Builds one mapping using the format proposed by Geyser PR #6829.
+     * Minecraft 1.21.1 stores sky/fog colors in effects; the proposed Geyser reader
+     * expects these values under the visual attributes used by newer Java data packs.
+     */
+    static JsonObject toGeyserMapping(String javaId, JsonObject definition) {
+        JsonObject mapping = new JsonObject();
+        JsonObject effects = new JsonObject();
+        JsonObject sourceEffects = definition.has("effects") && definition.get("effects").isJsonObject()
+                ? definition.getAsJsonObject("effects") : new JsonObject();
+        for (String key : new String[]{"water_color", "grass_color", "foliage_color", "dry_foliage_color"}) {
+            copyPrimitive(sourceEffects, effects, key);
+        }
+        if (!effects.isEmpty()) mapping.add("effects", effects);
+
+        JsonObject attributes = new JsonObject();
+        JsonObject sourceAttributes = definition.has("attributes") && definition.get("attributes").isJsonObject()
+                ? definition.getAsJsonObject("attributes") : new JsonObject();
+        for (String key : new String[]{"minecraft:visual/sky_color", "visual/sky_color",
+                "minecraft:visual/fog_color", "visual/fog_color",
+                "minecraft:visual/water_fog_color", "visual/water_fog_color",
+                "minecraft:visual/water_fog_end_distance", "visual/water_fog_end_distance"}) {
+            copyPrimitive(sourceAttributes, attributes, key);
+        }
+        copyVisualAttribute(sourceEffects, attributes, "sky_color", "minecraft:visual/sky_color");
+        copyVisualAttribute(sourceEffects, attributes, "fog_color", "minecraft:visual/fog_color");
+        copyVisualAttribute(sourceEffects, attributes, "water_fog_color", "minecraft:visual/water_fog_color");
+        if (!attributes.isEmpty()) mapping.add("attributes", attributes);
+
+        JsonObject geyser = new JsonObject();
+        geyser.addProperty("bedrock_identifier", "citizenbedrock:biome_" + stableHash(javaId));
+        mapping.add("geyser", geyser);
+        return mapping;
+    }
+
+    private static void copyVisualAttribute(JsonObject source, JsonObject target, String sourceKey, String targetKey) {
+        if (!target.has(targetKey) && source.has(sourceKey) && source.get(sourceKey).isJsonPrimitive()) {
+            target.add(targetKey, source.get(sourceKey).deepCopy());
+        }
+    }
+
+    private static String stableHash(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest).substring(0, 24);
+        } catch (Exception e) {
+            return Integer.toUnsignedString(value.hashCode(), 36);
+        }
     }
 
     private static void copyPrimitive(JsonObject source, JsonObject target, String key) {
