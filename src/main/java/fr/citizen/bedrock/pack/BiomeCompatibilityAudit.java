@@ -129,7 +129,15 @@ public final class BiomeCompatibilityAudit {
             entry.addProperty("custom_bedrock_mapping_applied", false);
             entry.addProperty("current_geyser_translation",
                     vanillaIdentifier ? "identifiant vanilla transmis au mapping Bedrock standard"
-                            : "identifiant inconnu : repli Geyser selon dimension (Overworld=ocean, Nether=nether_wastes, End=the_end)");
+                            : "identifiant inconnu : repli Geyser selon dimension tant que la PR #6829 n'est pas intégrée");
+            String bedrockParticle = bedrockPrecipitationType(effects);
+            if (bedrockParticle != null) entry.addProperty("bedrock_ambient_precipitation_prepared", bedrockParticle);
+            JsonArray unmappedEffects = new JsonArray();
+            for (String key : new String[]{"grass_color_modifier", "mood_sound", "additions_sound", "music", "ambient_sound"}) {
+                if (effects.has(key)) unmappedEffects.add(key);
+            }
+            if (effects.has("particle") && bedrockParticle == null) unmappedEffects.add("particle: unsupported Java particle type");
+            if (!unmappedEffects.isEmpty()) entry.add("effects_not_represented_by_custom_biome_mapping", unmappedEffects);
             definitions.add(entry);
 
             JsonObject mapping = new JsonObject();
@@ -211,24 +219,28 @@ public final class BiomeCompatibilityAudit {
      * unit as Bedrock's ambient precipitation density.
      */
     private static void addBedrockPrecipitation(JsonObject effects, JsonObject geyser) {
-        if (!effects.has("particle") || !effects.get("particle").isJsonObject()) return;
+        String bedrockType = bedrockPrecipitationType(effects);
+        if (bedrockType == null) return;
+        JsonObject precipitation = new JsonObject();
+        precipitation.addProperty("type", bedrockType);
+        precipitation.addProperty("density", 1.0);
+        geyser.add("precipitation", precipitation);
+    }
+
+    private static String bedrockPrecipitationType(JsonObject effects) {
+        if (!effects.has("particle") || !effects.get("particle").isJsonObject()) return null;
         JsonObject particle = effects.getAsJsonObject("particle");
-        if (!particle.has("options") || !particle.get("options").isJsonObject()) return;
+        if (!particle.has("options") || !particle.get("options").isJsonObject()) return null;
         JsonObject options = particle.getAsJsonObject("options");
-        if (!options.has("type") || !options.get("type").isJsonPrimitive()) return;
+        if (!options.has("type") || !options.get("type").isJsonPrimitive()) return null;
         String type = options.get("type").getAsString();
-        String bedrockType = switch (type) {
+        return switch (type) {
             case "minecraft:ash" -> "ash";
             case "minecraft:white_ash", "white_ash" -> "white_ash";
             case "minecraft:crimson_spore" -> "red_spores";
             case "minecraft:warped_spore" -> "blue_spores";
             default -> null;
         };
-        if (bedrockType == null) return;
-        JsonObject precipitation = new JsonObject();
-        precipitation.addProperty("type", bedrockType);
-        precipitation.addProperty("density", 1.0);
-        geyser.add("precipitation", precipitation);
     }
 
     private static void copyVisualAttribute(JsonObject source, JsonObject target, String sourceKey, String targetKey) {
