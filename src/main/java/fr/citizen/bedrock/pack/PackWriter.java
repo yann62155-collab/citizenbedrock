@@ -312,12 +312,12 @@ public final class PackWriter {
             cube.add("origin", array(from[0] - 8, from[1], from[2] - 8));
             cube.add("size", array(to[0] - from[0], to[1] - from[1], to[2] - from[2]));
             JsonObject uv = new JsonObject();
-            uv.add("down", uvFace(from[0], 16 - to[2], to[0], 16 - from[2]));
-            uv.add("up", uvFace(from[0], from[2], to[0], to[2]));
-            uv.add("north", uvFace(16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1]));
-            uv.add("south", uvFace(from[0], 16 - to[1], to[0], 16 - from[1]));
-            uv.add("west", uvFace(from[2], 16 - to[1], to[2], 16 - from[1]));
-            uv.add("east", uvFace(16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1]));
+            uv.add("down", uvFace(from[0], 16 - to[2], to[0], 16 - from[2], cuboid.uvRotations().getOrDefault("down", 0)));
+            uv.add("up", uvFace(from[0], from[2], to[0], to[2], cuboid.uvRotations().getOrDefault("up", 0)));
+            uv.add("north", uvFace(16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1], cuboid.uvRotations().getOrDefault("north", 0)));
+            uv.add("south", uvFace(from[0], 16 - to[1], to[0], 16 - from[1], cuboid.uvRotations().getOrDefault("south", 0)));
+            uv.add("west", uvFace(from[2], 16 - to[1], to[2], 16 - from[1], cuboid.uvRotations().getOrDefault("west", 0)));
+            uv.add("east", uvFace(16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1], cuboid.uvRotations().getOrDefault("east", 0)));
             cube.add("uv", uv);
             cubes.add(cube);
         }
@@ -339,10 +339,11 @@ public final class PackWriter {
         files.put("models/blocks/citizen_" + fileId + ".geo.json", GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
     }
 
-    private static JsonObject uvFace(double u1, double v1, double u2, double v2) {
+    private static JsonObject uvFace(double u1, double v1, double u2, double v2, int rotation) {
         JsonObject face = new JsonObject();
         face.add("uv", array(Math.min(u1, u2), Math.min(v1, v2)));
         face.add("uv_size", array(Math.abs(u2 - u1), Math.abs(v2 - v1)));
+        if (rotation != 0) face.addProperty("uv_rotation", rotation);
         return face;
     }
 
