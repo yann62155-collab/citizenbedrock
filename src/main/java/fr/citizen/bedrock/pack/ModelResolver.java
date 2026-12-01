@@ -197,6 +197,12 @@ public final class ModelResolver {
      * plein donnerait une géométrie fausse pour les clôtures, plantes, câbles, etc.
      */
     public Variant variant(String blockId, Map<String, String> props) {
+        List<Variant> variants = variants(blockId, props);
+        return variants == null || variants.size() != 1 ? null : variants.get(0);
+    }
+
+    /** Toutes les pièces multipart applicables, dans l'ordre du fichier Java. */
+    public List<Variant> variants(String blockId, Map<String, String> props) {
         String n = norm(blockId);
         int c = n.indexOf(':');
         JsonObject bs = assets.json("assets/" + n.substring(0, c) + "/blockstates/" + n.substring(c + 1) + ".json");
@@ -213,27 +219,27 @@ public final class ModelResolver {
                     bestSpecificity = specificity;
                 }
             }
-            return best == null ? null : parseVariant(best.getValue());
+            Variant selected = best == null ? null : parseVariant(best.getValue());
+            return selected == null ? null : List.of(selected);
         }
         if (!bs.has("multipart") || !bs.get("multipart").isJsonArray()) return null;
-        JsonObject selected = null;
+        List<Variant> selected = new ArrayList<>();
         for (JsonElement element : bs.getAsJsonArray("multipart")) {
             if (!element.isJsonObject()) continue;
             JsonObject part = element.getAsJsonObject();
             if (part.has("when") && !matchesWhen(part.get("when"), props)) continue;
             if (!part.has("apply")) continue;
-            if (selected != null) return null; // Plusieurs pièces forment un modèle composite non cubique.
             JsonElement apply = part.get("apply");
             if (apply.isJsonArray()) {
                 JsonArray choices = apply.getAsJsonArray();
                 if (choices.isEmpty()) return null;
                 apply = choices.get(0); // Choix déterministe pour un modèle pondéré.
             }
-            if (!apply.isJsonObject()) return null;
-            selected = apply.getAsJsonObject();
+            Variant variant = parseVariant(apply);
+            if (variant == null) return null;
+            selected.add(variant);
         }
-        if (selected == null) return null;
-        return parseVariant(selected);
+        return selected.isEmpty() ? null : List.copyOf(selected);
     }
 
     private static Variant parseVariant(JsonElement element) {
@@ -313,6 +319,28 @@ public final class ModelResolver {
             current = m.has("parent") ? norm(m.get("parent").getAsString()) : null;
         }
         return null;
+    }
+
+    /**
+     * Fusionne les pièces d'un blockstate multipart lorsque leur rendu peut être
+     * représenté par une géométrie unique : mêmes textures directionnelles et
+     * mêmes rotations de bloc pour toutes les pièces.
+     */
+    public BlockShape blockShape(List<Variant> variants) {
+        if (variants == null || variants.isEmpty()) return null;
+        List<Cuboid> cuboids = new ArrayList<>();
+        CubeFaces commonFaces = null;
+        Variant first = variants.get(0);
+        for (Variant variant : variants) {
+            if (variant.x() != first.x() || variant.y() != first.y()) return null;
+            BlockShape shape = blockShape(variant.model());
+            if (shape == null) return null;
+            if (commonFaces != null && !commonFaces.key().equals(shape.faces().key())) return null;
+            commonFaces = shape.faces();
+            cuboids.addAll(shape.cuboids());
+            if (cuboids.size() > 128) return null;
+        }
+        return commonFaces == null ? null : new BlockShape(commonFaces, List.copyOf(cuboids));
     }
 
     /**
