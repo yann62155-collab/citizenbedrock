@@ -110,6 +110,13 @@ public final class PackBuilder {
                 CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Rapport de compatibilité des mondes impossible à écrire.", auditError);
             }
 
+            int biomeDefinitions = 0;
+            try {
+                biomeDefinitions = BiomeCompatibilityAudit.write(root);
+            } catch (java.io.IOException biomeAuditError) {
+                CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Rapport détaillé des biomes impossible à écrire.", biomeAuditError);
+            }
+
             AssetIndex assets = AssetIndex.of(roots);
             ModelResolver models = new ModelResolver(assets);
             Images images = new Images(assets);
@@ -253,6 +260,7 @@ public final class PackBuilder {
         report.addProperty("sound_variants_malformed", soundAudit.malformedVariants());
         report.addProperty("ice_and_fire_dragon_models", dragons);
         report.addProperty("citizen_guild_portal_model", gate);
+        report.addProperty("java_biome_definitions_audited", biomeDefinitions);
         report.addProperty("resource_pack_version", result.version());
         report.addProperty("resource_pack_sha256_prefix", result.hash());
 
@@ -294,7 +302,8 @@ public final class PackBuilder {
         report.addProperty("asset_inventory_scope", "Index effectif : premier fichier retenu par chemin assets/ lorsque plusieurs mods fournissent le même chemin.");
         JsonArray limitations = new JsonArray();
         limitations.add("Les blocs non cubiques, modèles multi-pièces, multipart composites et rendus spéciaux ne sont pas convertis en géométrie complète.");
-        limitations.add("Les biomes, dimensions, structures et générateurs Java sont inventoriés séparément mais ne sont pas exécutés par Bedrock.");
+        limitations.add("Les biomes Java sont détaillés dans biome-compatibility.json ; les profils vanilla proposés sont indicatifs et ne sont pas appliqués par Geyser officiel.");
+        limitations.add("Les dimensions, structures et générateurs Java sont inventoriés séparément mais ne sont pas exécutés par Bedrock.");
         limitations.add("Les entités et animations Java ne sont pas toutes converties ; les adaptations spécifiques (dragons, portail) sont comptabilisées séparément.");
         limitations.add("Ce rapport confirme la génération du pack, pas son chargement réel sur Xbox, PlayStation, Switch ou mobile.");
         report.add("known_limitations", limitations);
