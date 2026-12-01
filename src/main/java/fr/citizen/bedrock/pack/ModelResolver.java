@@ -88,7 +88,7 @@ public final class ModelResolver {
         }
     }
 
-    /** Géométrie Bedrock à textures communes par face ; plusieurs cuboïdes sont possibles. */
+    /** Géométrie Bedrock composée de cuboïdes pouvant chacun posséder leurs propres textures par face. */
     public record BlockShape(CubeFaces faces, List<Cuboid> cuboids) {
         public BlockShape(CubeFaces faces, double[] from, double[] to) {
             this(faces, List.of(new Cuboid(from, to, Map.of(), null, faces)));
@@ -359,7 +359,7 @@ public final class ModelResolver {
     }
 
     /**
-     * Résout les textures et la forme d'un bloc à un seul cuboïde.
+     * Résout les textures et la forme d'un bloc, y compris ses différents cuboïdes.
      * Les formes simples (dalles, tapis, plaques de pression, trappes) peuvent
      * ainsi être rendues avec une géométrie Bedrock au lieu d'être ignorées.
      */
