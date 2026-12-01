@@ -86,9 +86,9 @@ public final class PackBuilder {
     /** Construit (ou met à jour) le pack avant le lancement du pont. Sans danger si ça échoue : on garde l'ancien affichage. */
     public static synchronized void ensure(Path root, Path geyserFolder) {
         if (built) return;
-        built = true;
         if (!fr.citizen.bedrock.BedrockConfig.VALUES.packTextures) {
             summary = "désactivé dans la configuration";
+            built = true;
             return;
         }
         long start = System.currentTimeMillis();
@@ -200,6 +200,7 @@ public final class PackBuilder {
             summary = result.items() + " objets, " + result.blocks() + " blocs" + (dragons > 0 ? ", " + dragons + " modèles de dragons" : "")
                     + " (pack v" + result.version()
                     + (result.changed() ? ", mis à jour" : "") + ")";
+            built = true;
             CitizenBedrock.LOGGER.info("[Citizen Bedrock] Pack de textures console : {} en {} ms.", summary, System.currentTimeMillis() - start);
         } catch (Exception e) {
             summary = "erreur : " + e;
