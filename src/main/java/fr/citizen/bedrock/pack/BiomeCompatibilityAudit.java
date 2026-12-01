@@ -199,8 +199,36 @@ public final class BiomeCompatibilityAudit {
 
         JsonObject geyser = new JsonObject();
         geyser.addProperty("bedrock_identifier", "citizenbedrock:biome_" + stableHash(javaId));
+        addBedrockPrecipitation(sourceEffects, geyser);
         mapping.add("geyser", geyser);
         return mapping;
+    }
+
+    /**
+     * Bedrock exposes only ash/spore ambience through its biome precipitation component.
+     * Known Java equivalents are mapped; all other Java particles remain unsupported.
+     * A neutral density is used because Java's per-particle probability is not the same
+     * unit as Bedrock's ambient precipitation density.
+     */
+    private static void addBedrockPrecipitation(JsonObject effects, JsonObject geyser) {
+        if (!effects.has("particle") || !effects.get("particle").isJsonObject()) return;
+        JsonObject particle = effects.getAsJsonObject("particle");
+        if (!particle.has("options") || !particle.get("options").isJsonObject()) return;
+        JsonObject options = particle.getAsJsonObject("options");
+        if (!options.has("type") || !options.get("type").isJsonPrimitive()) return;
+        String type = options.get("type").getAsString();
+        String bedrockType = switch (type) {
+            case "minecraft:ash" -> "ash";
+            case "minecraft:white_ash", "white_ash" -> "white_ash";
+            case "minecraft:crimson_spore" -> "red_spores";
+            case "minecraft:warped_spore" -> "blue_spores";
+            default -> null;
+        };
+        if (bedrockType == null) return;
+        JsonObject precipitation = new JsonObject();
+        precipitation.addProperty("type", bedrockType);
+        precipitation.addProperty("density", 1.0);
+        geyser.add("precipitation", precipitation);
     }
 
     private static void copyVisualAttribute(JsonObject source, JsonObject target, String sourceKey, String targetKey) {
