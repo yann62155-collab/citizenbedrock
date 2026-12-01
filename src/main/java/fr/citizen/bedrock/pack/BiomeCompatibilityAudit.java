@@ -163,6 +163,7 @@ public final class BiomeCompatibilityAudit {
 
         JsonArray limitations = new JsonArray();
         limitations.add("La génération et le biome Java restent inchangés côté serveur.");
+        limitations.add("Les définitions sont lues dans les JAR des mods chargés ; les datapacks externes ou les surcharges appliquées après rechargement peuvent changer les valeurs réellement actives.");
         limitations.add("Le fichier geyser-custom-biomes.json suit le format proposé par Geyser PR #6829 ; il ne fonctionne qu'avec une version de Geyser qui intègre cette fonctionnalité.");
         limitations.add("Le Geyser officiel stable sans cette fonctionnalité ignore ce mapping : il ne doit pas être présenté comme actif ni copié dans sa configuration de production.");
         limitations.add("Un pack de ressources Bedrock seul ne peut pas cibler de façon fiable les couleurs d'un identifiant de biome Java inconnu.");
