@@ -111,11 +111,18 @@ public final class BiomeCompatibilityAudit {
                 if (effects.has("particle")) entry.add("particle", effects.get("particle").deepCopy());
             }
 
-            Profile profile = recommend(source.id(), biome);
+            boolean vanillaIdentifier = "minecraft".equals(source.namespace());
+            Profile profile = vanillaIdentifier
+                    ? new Profile(source.id(), "native", "Identifiant vanilla reconnu par Geyser ; les effets personnalisés de Terralith ne sont pas garantis")
+                    : recommend(source.id(), biome);
+            entry.addProperty("geyser_identifier_known_as_vanilla", vanillaIdentifier);
             entry.addProperty("recommended_vanilla_visual_profile", profile.id());
             entry.addProperty("recommendation_confidence", profile.confidence());
             entry.addProperty("recommendation_reason", profile.reason());
-            entry.addProperty("mapping_applied", false);
+            entry.addProperty("custom_bedrock_mapping_applied", false);
+            entry.addProperty("current_geyser_translation",
+                    vanillaIdentifier ? "identifiant vanilla transmis au mapping Bedrock standard"
+                            : "identifiant inconnu : repli Geyser selon dimension (Overworld=ocean, Nether=nether_wastes, End=the_end)");
             definitions.add(entry);
 
             JsonObject mapping = new JsonObject();
