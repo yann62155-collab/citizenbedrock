@@ -317,7 +317,7 @@ public final class ModelResolverSelfTest {
                         .findFirst().orElseThrow()).readAllBytes(), StandardCharsets.UTF_8);
                 require(rotatedJson.contains("\"pivot\"") && rotatedJson.contains("\"rotation\"")
                                 && rotatedJson.contains("22.5"),
-                        "Bedrock geometry must retain the rotated element pivot and angle");
+                        "Bedrock geometry must retain the rotated element pivot and angle; generated JSON: " + rotatedJson);
             }
             }
 
