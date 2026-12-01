@@ -51,11 +51,10 @@ public final class QuickMenu {
         ModList mods = ModList.get();
         if (player.getVehicle() != null) entries.add(new Entry("Descendre de ta monture\n§8" + player.getVehicle().getName().getString(),
                 "textures/items/saddle", () -> fr.citizen.bedrock.ConsoleMounts.dismount(player)));
-        if (mods.isLoaded("citizenhub")) entries.add(new Entry("Registre du Royaume\n§8toutes les fonctions (/citizen)", "textures/items/book_writable", () -> run(player, "citizen")));
         if (mods.isLoaded("citizeneconomy")) {
             entries.add(new Entry("Banque & monnaie", "textures/items/gold_ingot", () -> run(player, "ceconomy bank")));
             entries.add(new Entry("Mes entreprises", "textures/items/chest", () -> run(player, "ceconomy company")));
-            entries.add(new Entry("Créer une entreprise", "textures/items/writable_book", () -> run(player, "ceconomy create")));
+            entries.add(new Entry("Créer une entreprise", "textures/items/book_writable", () -> run(player, "ceconomy create")));
             entries.add(new Entry("Annonces du royaume", "textures/items/paper", () -> run(player, "ceconomy announcements")));
             entries.add(new Entry("Panneau de mon entreprise", "textures/items/book_writable", () -> run(player, "ceconomy web")));
         }
