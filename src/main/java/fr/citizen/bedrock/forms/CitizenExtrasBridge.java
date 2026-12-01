@@ -239,7 +239,7 @@ public final class CitizenExtrasBridge {
             actions.add(() -> BedrockForms.custom("Fonder une guilde").input("Nom de la guilde", "Les Lames d'Argent", "")
                     .onSubmit(v -> {
                         String name = safe(v.isEmpty() ? "" : v.get(0));
-                        if (!name.isEmpty()) run(player, "guild create \"" + name + "\"");
+                        if (!name.isEmpty()) guildAction(player, "create", name);
                     }).send(player));
         } else {
             boolean manage = bool(g, "canManage");
@@ -273,7 +273,7 @@ public final class CitizenExtrasBridge {
                 actions.add(() -> BedrockForms.custom("Renommer la guilde").input("Nouveau nom", "", str(g, "name"))
                         .onSubmit(v -> {
                             String name = safe(v.isEmpty() ? "" : v.get(0));
-                            if (!name.isEmpty()) run(player, "guild rename \"" + name + "\"");
+                            if (!name.isEmpty()) guildAction(player, "rename", name);
                         }).send(player));
             }
             labels.add("§4Quitter la guilde");
