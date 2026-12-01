@@ -55,3 +55,14 @@ tasks.register('modelResolverSelfTest', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'fr.citizen.bedrock.pack.ModelResolverSelfTest'
 }
+
+tasks.register('packWriterSelfTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'fr.citizen.bedrock.pack.PackWriterSelfTest'
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('modelResolverSelfTest')
+    dependsOn tasks.named('packWriterSelfTest')
+}
