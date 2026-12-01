@@ -95,9 +95,17 @@ Analyse des définitions audio Java de l'archive : 602 événements déclarés, 
 
 ## Commandes joueur vérifiées dans les sources des mods
 
-- **Citizen Economy** : `/ceconomy bank`, `/ceconomy company`, `/ceconomy create`, `/ceconomy announcements`, `/ceconomy web`. Les branches `admin`, `treasury`, `chest` et les outils Discord staff sont exclues du cahier.
+- **Citizen Economy** : `/ceconomy bank`, `/ceconomy company`, `/ceconomy create` et `/ceconomy announcements` sont documentées dans `docs/COMMANDES.md`. La commande `/ceconomy web` n'y est pas documentée : elle a donc été retirée du cahier. Les branches `admin`, `treasury` et les outils staff sont exclues.
 - **Citizen Quêtes** : `/quete` et `/quete abandonner`. La racine `/quetes` est réservée OP et n'est pas ajoutée.
 - **Citizen Medical** : `/medical` affiche son propre état. `examiner` et `soigner` dépendent du rôle médecin ; les commandes de blessure, guérison globale, hôpital et rechargement sont réservées OP.
+- **Citizen Factions** : `/factions` ouvre l'interface joueur ; `liste`, `membres` et `dragons` sont des commandes joueur documentées. Les branches `admin` sont exclues.
+- **Citizen Mancie** : `/sorts` affiche le grimoire ; `/sort <id>` lance un sort connu. L'adaptation du cahier appelle le lanceur uniquement pour les sorts déjà appris.
+- **Citizen Guilds** : l'interface Java est décrite comme accessible par N ; l'adaptation Bedrock utilise un pont dédié. Les commandes de gestion `/guild` ne sont pas exposées comme commandes staff dans le cahier.
+- **Citizen Vote** : `/vote`, `/vote top` et `/vote stats` sont documentées pour les joueurs.
+- **Citizen Voix** : `/voix` génère/renvoie un code vocal au joueur ; l'ouverture de la page web dépend du service vocal et de son URL configurée.
+- **Citizen Craft** : le cahier ouvre un livre de recettes Bedrock construit à partir des recettes réellement enregistrées par le serveur.
+
+Les actions `/historique` et `/ceconomy web` ont été retirées du cahier car elles n'étaient pas confirmées par les documents de commandes consultés.
 - **Citizen Vote** : `/vote`, `/vote verifier`, `/vote top`, `/vote stats`. Toute la branche `/vote admin` est exclue.
 - **Citizen Factions** : `/factions` ouvre l'interface joueur ; les sous-commandes `/factions admin` sont protégées par `Admins::is`. Les contrôles de faction et de grade sont aussi revérifiés dans l'interface.
 - **Citizen Voice** : `/voix` est la commande joueur ; les sous-commandes statut/code/voir/déconnecter/recharger sont réservées au staff.
