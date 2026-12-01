@@ -303,6 +303,27 @@ public final class ModelResolverSelfTest {
             ModelResolver.BlockShape uvRotated = new ModelResolver(AssetIndex.of(List.of(root))).blockShape("test:block/uv_rotated");
             require(uvRotated != null && uvRotated.cuboids().get(0).uvRotations().get("up") == 90,
                     "Java face UV rotations should be retained for Bedrock geometry");
+            Files.writeString(blockModels.resolve("uv_explicit.json"), """
+                    {
+                      "textures": { "particle": "test:block/slab_side" },
+                      "elements": [{
+                        "from": [0, 0, 0], "to": [16, 8, 16],
+                        "faces": {
+                          "down": {"texture": "test:block/slab_side"},
+                          "up": {"texture": "test:block/slab_side", "uv": [1, 2, 9, 10]},
+                          "north": {"texture": "test:block/slab_side"},
+                          "south": {"texture": "test:block/slab_side"},
+                          "east": {"texture": "test:block/slab_side"},
+                          "west": {"texture": "test:block/slab_side"}
+                        }
+                      }]
+                    }
+                    """, StandardCharsets.UTF_8);
+            ModelResolver.BlockShape explicitUv = new ModelResolver(AssetIndex.of(List.of(root))).blockShape("test:block/uv_explicit");
+            require(explicitUv != null && explicitUv.cuboids().get(0).faceUvs().containsKey("up")
+                            && explicitUv.cuboids().get(0).faceUvs().get("up")[0] == 1
+                            && explicitUv.cuboids().get(0).faceUvs().get("up")[3] == 10,
+                    "explicit Java UV rectangle should be retained for its face");
 
             Files.writeString(blockModels.resolve("element_rotated.json"), """
                     {
@@ -363,6 +384,29 @@ public final class ModelResolverSelfTest {
                 require(zip.stream().anyMatch(entry -> entry.getName().startsWith("models/blocks/citizen_")
                                 && entry.getName().endsWith(".geo.json")),
                         "partial block geometry must be written into the Bedrock resource pack");
+            }
+            PackWriter explicitUvWriter = new PackWriter(new Images(AssetIndex.of(List.of(root))));
+            explicitUvWriter.write(root.resolve("out/explicit-uv.mcpack"), root.resolve("out/explicit-uv-mappings"), List.of(),
+                    List.of(new PackWriter.BlockSlot("minecraft:note_block",
+                            "instrument=harp,note=5,powered=false",
+                            new PackWriter.BlockLook(explicitUv, 0, 0, 0, 1.0f))),
+                    "00000000-0000-0000-0000-000000000015",
+                    "00000000-0000-0000-0000-000000000016", "", 0);
+            try (java.util.zip.ZipFile explicitUvZip = new java.util.zip.ZipFile(root.resolve("out/explicit-uv.mcpack").toFile())) {
+                String explicitGeometry = new String(explicitUvZip.getInputStream(explicitUvZip.stream()
+                        .filter(entry -> entry.getName().startsWith("models/blocks/citizen_")
+                                && entry.getName().endsWith(".geo.json"))
+                        .findFirst().orElseThrow()).readAllBytes(), StandardCharsets.UTF_8);
+                JsonObject explicitRoot = JsonParser.parseString(explicitGeometry).getAsJsonObject();
+                JsonObject explicitUp = explicitRoot.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject()
+                        .getAsJsonArray("bones").get(0).getAsJsonObject()
+                        .getAsJsonArray("cubes").get(0).getAsJsonObject()
+                        .getAsJsonObject("uv").getAsJsonObject("up");
+                require(explicitUp.getAsJsonArray("uv").get(0).getAsDouble() == 1
+                                && explicitUp.getAsJsonArray("uv").get(1).getAsDouble() == 2
+                                && explicitUp.getAsJsonArray("uv_size").get(0).getAsDouble() == 8
+                                && explicitUp.getAsJsonArray("uv_size").get(1).getAsDouble() == 8,
+                        "explicit Java UV rectangle should be written unchanged to Bedrock geometry");
             }
             String blockMapping = Files.readString(geometryMappings.resolve("citizen_blocks.json"));
             require(blockMapping.contains("geometry.citizen.blocks."),
