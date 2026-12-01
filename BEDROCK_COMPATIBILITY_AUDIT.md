@@ -153,9 +153,10 @@ Le convertisseur générique CitizenBedrock copie également les OGG déclarés 
 2. Suppression de la boutique du menu et du bouton d'administration des guildes.
 3. Forçage de l'acceptation du pack de ressources Geyser.
 4. Génération d'un inventaire des dimensions, biomes, structures NBT/SNBT et ressources de worldgen dans `pack/world-compatibility.json` ; contrôler les palettes des structures et les blocs reçus côté Bedrock.
-5. Étude et adaptations par familles : blocs/objets (incluant textures animées), biomes, entités, sons, dimensions et interfaces.
-6. Finaliser l'adaptation Bedrock du Rift directement dans CitizenGuilds : portail, faille céleste, particules et corne.
-7. Vérification des mises à jour des mods et mise à jour des mappings/adaptations à chaque évolution.
+5. Inventaire dynamique des assets par namespace et famille dans `bedrock-build-report.json` ; bilan sonore détaillant événements convertis, OGG manquants, références d'événements en chaîne ignorées et variantes mal formées.
+6. Étude et adaptations par familles : blocs/objets (incluant textures animées), biomes, entités, sons, dimensions et interfaces.
+7. Finaliser l'adaptation Bedrock du Rift directement dans CitizenGuilds : portail, faille céleste, particules et corne.
+8. Vérification des mises à jour des mods et mise à jour des mappings/adaptations à chaque évolution.
 
 ## Critères de validation
 
