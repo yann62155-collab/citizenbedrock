@@ -92,7 +92,8 @@ public final class PacketFilter {
                 return packet;
             }
             // Cinématiques : titre affiché à l'écran de la console à la place de la vidéo
-            List<Packet<?>> cinematic = fr.citizen.bedrock.forms.CinematicsBridge.translate(custom.payload());
+            List<Packet<?>> cinematic = fr.citizen.bedrock.forms.CinematicsBridge.translate(custom.payload(),
+                    listener instanceof ServerGamePacketListenerImpl gamePlayer ? gamePlayer.player.getUUID() : null);
             if (cinematic != null) {
                 for (Packet<?> p : cinematic) runReentrant(() -> listener.send(p));
                 return null;
