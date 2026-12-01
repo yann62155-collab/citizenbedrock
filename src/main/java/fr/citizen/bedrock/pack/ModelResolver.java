@@ -52,6 +52,22 @@ public final class ModelResolver {
         }
     }
 
+    /** Géométrie simple d'un bloc : un cuboïde Java et ses six textures. */
+    public record BlockShape(CubeFaces faces, double[] from, double[] to) {
+        public boolean fullCube() {
+            return close(from[0], 0) && close(from[1], 0) && close(from[2], 0)
+                    && close(to[0], 16) && close(to[1], 16) && close(to[2], 16);
+        }
+
+        public String key() {
+            return faces.key() + java.util.Arrays.toString(from) + java.util.Arrays.toString(to);
+        }
+    }
+
+    private static boolean close(double a, double b) {
+        return Math.abs(a - b) < 1.0e-5;
+    }
+
     /** Variante d'un blockstate : modèle + rotations. */
     public record Variant(String model, int x, int y) {
     }
@@ -204,6 +220,114 @@ public final class ModelResolver {
             current = m.has("parent") ? norm(m.get("parent").getAsString()) : null;
         }
         return null;
+    }
+
+    /**
+     * Résout les textures et la forme d'un bloc à un seul cuboïde.
+     * Les formes simples (dalles, tapis, plaques de pression, trappes) peuvent
+     * ainsi être rendues avec une géométrie Bedrock au lieu d'être ignorées.
+     */
+    public BlockShape blockShape(String modelId) {
+        CubeFaces full = cube(modelId);
+        if (full != null) return new BlockShape(full, new double[]{0, 0, 0}, new double[]{16, 16, 16});
+
+        Map<String, String> textures = new HashMap<>();
+        String current = norm(modelId);
+        for (int depth = 0; depth < 25 && current != null; depth++) {
+            BlockShape synthetic = syntheticShape(current, textures);
+            if (synthetic != null) return synthetic;
+
+            JsonObject m = model(current);
+            if (m == null) return null;
+            if (m.has("textures") && m.get("textures").isJsonObject()) {
+                for (Map.Entry<String, JsonElement> e : m.getAsJsonObject("textures").entrySet()) {
+                    if (e.getValue().isJsonPrimitive()) textures.putIfAbsent(e.getKey(), e.getValue().getAsString());
+                }
+            }
+            if (m.has("elements") && m.get("elements").isJsonArray()) {
+                JsonArray elements = m.getAsJsonArray("elements");
+                if (elements.size() != 1 || !elements.get(0).isJsonObject()) return null;
+                JsonObject element = elements.get(0).getAsJsonObject();
+                if (element.has("rotation") || !element.has("faces") || !element.get("faces").isJsonObject()) return null;
+                double[] from = vector(element, "from");
+                double[] to = vector(element, "to");
+                for (int i = 0; i < 3; i++) {
+                    if (from[i] < 0 || to[i] > 16 || to[i] <= from[i]) return null;
+                }
+                JsonObject sourceFaces = element.getAsJsonObject("faces");
+                Map<String, String> faceTextures = new HashMap<>();
+                Set<String> tinted = new java.util.HashSet<>();
+                String particle = textures.get("particle");
+                for (String face : FACES) {
+                    if (!sourceFaces.has(face)) {
+                        if (particle == null) return null;
+                        faceTextures.put(face, particle);
+                        continue;
+                    }
+                    JsonObject definition = sourceFaces.getAsJsonObject(face);
+                    if (!definition.has("texture")) return null;
+                    if (definition.has("rotation") && definition.get("rotation").getAsInt() != 0) return null;
+                    faceTextures.put(face, definition.get("texture").getAsString());
+                    if (definition.has("tintindex")) tinted.add(face);
+                }
+                CubeFaces resolved = build(faceTextures, textures, tinted);
+                return resolved == null ? null : new BlockShape(resolved, from, to);
+            }
+            current = m.has("parent") ? norm(m.get("parent").getAsString()) : null;
+        }
+        return null;
+    }
+
+    private static double[] vector(JsonObject object, String key) {
+        JsonArray array = object.getAsJsonArray(key);
+        if (array == null || array.size() != 3) throw new IllegalArgumentException("Vecteur invalide: " + key);
+        return new double[]{array.get(0).getAsDouble(), array.get(1).getAsDouble(), array.get(2).getAsDouble()};
+    }
+
+    /** Quelques parents vanilla ne sont pas présents dans les JAR de mods : leurs formes sont définies ici. */
+    private BlockShape syntheticShape(String parent, Map<String, String> textures) {
+        Map<String, String> template = new HashMap<>();
+        double[] from;
+        double[] to;
+        switch (parent) {
+            case "minecraft:block/slab" -> {
+                from = new double[]{0, 0, 0}; to = new double[]{16, 8, 16};
+                template.put("up", "#top"); template.put("down", "#bottom");
+                for (String face : List.of("north", "south", "east", "west")) template.put(face, "#side");
+            }
+            case "minecraft:block/slab_top" -> {
+                from = new double[]{0, 8, 0}; to = new double[]{16, 16, 16};
+                template.put("up", "#top"); template.put("down", "#bottom");
+                for (String face : List.of("north", "south", "east", "west")) template.put(face, "#side");
+            }
+            case "minecraft:block/carpet" -> {
+                from = new double[]{0, 0, 0}; to = new double[]{16, 1, 16};
+                for (String face : FACES) template.put(face, "#wool");
+            }
+            case "minecraft:block/pressure_plate_up", "minecraft:block/pressure_plate_down" -> {
+                from = new double[]{1, 0, 1}; to = new double[]{15, 1, 15};
+                for (String face : FACES) template.put(face, "#texture");
+            }
+            case "minecraft:block/button", "minecraft:block/button_pressed" -> {
+                from = new double[]{6, 6, 6}; to = new double[]{10, 10, 10};
+                for (String face : FACES) template.put(face, "#texture");
+            }
+            case "minecraft:block/trapdoor_bottom" -> {
+                from = new double[]{0, 0, 0}; to = new double[]{16, 3, 16};
+                for (String face : FACES) template.put(face, "#texture");
+            }
+            case "minecraft:block/trapdoor_top" -> {
+                from = new double[]{0, 13, 0}; to = new double[]{16, 16, 16};
+                for (String face : FACES) template.put(face, "#texture");
+            }
+            case "minecraft:block/trapdoor_open" -> {
+                from = new double[]{0, 0, 0}; to = new double[]{16, 16, 3};
+                for (String face : FACES) template.put(face, "#texture");
+            }
+            default -> { return null; }
+        }
+        CubeFaces resolved = build(template, textures, Set.of());
+        return resolved == null ? null : new BlockShape(resolved, from, to);
     }
 
     private CubeFaces fromElements(JsonArray elements, Map<String, String> textures) {
