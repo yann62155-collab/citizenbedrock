@@ -9,6 +9,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Adaptation native et honnête des événements CitizenCinematics pour Bedrock.
@@ -26,9 +27,10 @@ public final class CinematicsBridge {
     }
 
     /** Traduit l'événement en affichage natif Bedrock, ou renvoie null si non concerné. */
-    public static List<Packet<?>> translate(CustomPacketPayload payload) {
+    public static List<Packet<?>> translate(CustomPacketPayload payload, UUID playerId) {
         String type = payload.getClass().getName();
         if (type.equals(STOP)) {
+            fr.citizen.bedrock.bridge.BedrockCameraBridge.reset(playerId);
             return List.of(new ClientboundClearTitlesPacket(true));
         }
         if (type.equals(OFFER)) {
