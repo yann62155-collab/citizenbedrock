@@ -22,7 +22,7 @@ public final class BedrockConfig {
     public static Values VALUES = new Values();
 
     public static final class Values {
-        public String _aide = "Citizen Bedrock - redémarrer le serveur après modification. Les ports doivent être ouverts dans la gestion des ports BoxToPlay.";
+        public String _aide = "Citizen Bedrock - redémarrer le serveur après modification. Les ports du pont Bedrock doivent être ouverts chez l’hébergeur.";
 
         /** Lancer le pont Bedrock (ViaProxy + Geyser) au démarrage du serveur. */
         public boolean pontActive = true;
@@ -32,11 +32,6 @@ public final class BedrockConfig {
         public int portWebrtc = 30079;
         /** Adresse publique annoncée aux consoles. */
         public String adressePublique = "mc312.boxtoplay.com";
-        /**
-         * Port TCP de la page des cinématiques pour les joueurs console (port réservé exprès chez BoxToPlay).
-         * Ne jamais mettre 30053 : c'est le port du site vocal (Citizen Voix). 0 = désactivée.
-         */
-        public int portCinematiques = 30087;
         /** Mémoire maximale du pont, en Mo. */
         public int memoirePontMo = 512;
         /** Vérifier et télécharger les mises à jour de Geyser et ViaProxy à chaque démarrage. */
