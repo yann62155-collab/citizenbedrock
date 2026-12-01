@@ -276,6 +276,11 @@ public final class PackBuilder {
         report.addProperty("ice_and_fire_dragon_models", dragons);
         report.addProperty("citizen_guild_portal_model", gate);
         report.addProperty("citizen_golden_rift_armillary_model", gate);
+        // Intégrations détectées sans dépendance de compilation : les deux mods restent facultatifs.
+        report.addProperty("citizen_cinematics_mod_loaded", ModList.get().isLoaded("citizencinematics"));
+        report.addProperty("citizen_cinematics_bedrock_bridge", true);
+        report.addProperty("citizen_voice_mod_loaded", ModList.get().isLoaded("citizenvoice"));
+        report.addProperty("citizen_voice_bedrock_detection_api", true);
         report.addProperty("java_biome_definitions_audited", biomeDefinitions);
         report.addProperty("geyser_custom_biome_mappings_prepared", biomeDefinitions);
         report.addProperty("geyser_custom_biome_mapping_file", "pack/geyser-custom-biomes.json");
