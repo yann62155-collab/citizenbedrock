@@ -81,27 +81,51 @@ public final class ModelResolver {
 
     // ------------------------------------------------------------------ blockstates
 
-    /** Variante correspondant aux propriétés d'un état (null si blockstate multipart ou introuvable). */
+    /**
+     * Résout les variantes classiques et les blockstates multipart simples.
+     * Pour multipart, on ne convertit que les états ayant exactement une seule
+     * partie applicable : fusionner plusieurs modèles Java en un cube Bedrock
+     * plein donnerait une géométrie fausse pour les clôtures, plantes, câbles, etc.
+     */
     public Variant variant(String blockId, Map<String, String> props) {
         String n = norm(blockId);
         int c = n.indexOf(':');
         JsonObject bs = assets.json("assets/" + n.substring(0, c) + "/blockstates/" + n.substring(c + 1) + ".json");
-        if (bs == null || !bs.has("variants") || !bs.get("variants").isJsonObject()) return null;
-        for (Map.Entry<String, JsonElement> e : bs.getAsJsonObject("variants").entrySet()) {
-            if (!matches(e.getKey(), props)) continue;
-            JsonElement v = e.getValue();
-            if (v.isJsonArray()) {
-                JsonArray a = v.getAsJsonArray();
-                if (a.isEmpty()) return null;
-                v = a.get(0);
+        if (bs == null) return null;
+        if (bs.has("variants") && bs.get("variants").isJsonObject()) {
+            for (Map.Entry<String, JsonElement> e : bs.getAsJsonObject("variants").entrySet()) {
+                if (!matches(e.getKey(), props)) continue;
+                return parseVariant(e.getValue());
             }
-            if (!v.isJsonObject()) return null;
-            JsonObject o = v.getAsJsonObject();
-            if (!o.has("model")) return null;
-            return new Variant(norm(o.get("model").getAsString()),
-                    o.has("x") ? o.get("x").getAsInt() : 0, o.has("y") ? o.get("y").getAsInt() : 0);
+            return null;
         }
-        return null;
+        if (!bs.has("multipart") || !bs.get("multipart").isJsonArray()) return null;
+        JsonObject selected = null;
+        for (JsonElement element : bs.getAsJsonArray("multipart")) {
+            if (!element.isJsonObject()) continue;
+            JsonObject part = element.getAsJsonObject();
+            if (part.has("when") && !matchesWhen(part.get("when"), props)) continue;
+            if (!part.has("apply")) continue;
+            if (selected != null) return null; // Plusieurs pièces forment un modèle composite non cubique.
+            JsonElement apply = part.get("apply");
+            if (apply.isJsonArray()) {
+                JsonArray choices = apply.getAsJsonArray();
+                if (choices.isEmpty()) return null;
+                apply = choices.get(0); // Choix déterministe pour un modèle pondéré.
+            }
+            if (!apply.isJsonObject()) return null;
+            selected = apply.getAsJsonObject();
+        }
+        if (selected == null) return null;
+        return parseVariant(selected);
+    }
+
+    private static Variant parseVariant(JsonElement element) {
+        if (element == null || !element.isJsonObject()) return null;
+        JsonObject o = element.getAsJsonObject();
+        if (!o.has("model") || !o.get("model").isJsonPrimitive()) return null;
+        return new Variant(norm(o.get("model").getAsString()),
+                o.has("x") ? o.get("x").getAsInt() : 0, o.has("y") ? o.get("y").getAsInt() : 0);
     }
 
     private static boolean matches(String key, Map<String, String> props) {
@@ -110,9 +134,27 @@ public final class ModelResolver {
             int eq = pair.indexOf('=');
             if (eq < 0) return false;
             String value = props.get(pair.substring(0, eq).trim());
-            if (value == null || !value.equals(pair.substring(eq + 1).trim())) return false;
+            if (value == null || !containsAlternative(pair.substring(eq + 1).trim(), value)) return false;
         }
         return true;
+    }
+
+    /** Évalue les conditions multipart « when » : AND entre propriétés, OR avec « | ». */
+    private static boolean matchesWhen(JsonElement when, Map<String, String> props) {
+        if (!when.isJsonObject()) return false;
+        for (Map.Entry<String, JsonElement> condition : when.getAsJsonObject().entrySet()) {
+            if (!condition.getValue().isJsonPrimitive()) return false;
+            String actual = props.get(condition.getKey());
+            if (actual == null || !containsAlternative(condition.getValue().getAsString(), actual)) return false;
+        }
+        return true;
+    }
+
+    private static boolean containsAlternative(String expected, String actual) {
+        for (String option : expected.split("\\\\|")) {
+            if (actual.equals(option.trim())) return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ cubes
