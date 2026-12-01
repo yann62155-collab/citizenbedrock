@@ -1,5 +1,7 @@
 package fr.citizen.bedrock.pack;
 
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -68,6 +70,22 @@ public final class ModelResolverSelfTest {
                     }
                     """, StandardCharsets.UTF_8);
 
+            Path textures = root.resolve("test/textures");
+            Files.createDirectories(textures);
+            BufferedImage animatedSheet = new BufferedImage(16, 32, BufferedImage.TYPE_INT_ARGB);
+            ImageIO.write(animatedSheet, "png", textures.resolve("animated.png").toFile());
+            Files.writeString(textures.resolve("animated.png.mcmeta"), """
+                    {
+                      "animation": {
+                        "frametime": 2,
+                        "frames": [
+                          { "index": 0, "time": 2 },
+                          { "index": 1, "time": 3 }
+                        ]
+                      }
+                    }
+                    """, StandardCharsets.UTF_8);
+
             ModelResolver resolver = new ModelResolver(AssetIndex.of(List.of(root)));
             ModelResolver.Variant multipart = resolver.variant("test:single",
                     Map.of("facing", "south", "powered", "true"));
@@ -95,6 +113,10 @@ public final class ModelResolverSelfTest {
             ModelResolver.Variant specific = resolver.variant("test:specific", Map.of("facing", "north"));
             require(specific != null && "test:block/specific".equals(specific.model()) && specific.y() == 90,
                     "most-specific variant must win over the empty fallback");
+            Images.Animation animation = new Images(AssetIndex.of(List.of(root))).animation("test:animated");
+            require(animation != null && animation.ticksPerFrame() == 1, "animation frame-time GCD should be retained");
+            require(animation.frames().equals(List.of(0, 0, 1, 1, 1)), "variable Java frame times should expand to Bedrock flipbook frames");
+            require(animation.sheet().getHeight() == 32, "animated sheet must retain all source frames");
             System.out.println("CitizenBedrock ModelResolverSelfTest: OK");
         } finally {
             try (var paths = Files.walk(root)) {
