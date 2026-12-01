@@ -66,3 +66,13 @@ tasks.named('check') {
     dependsOn tasks.named('modelResolverSelfTest')
     dependsOn tasks.named('packWriterSelfTest')
 }
+
+
+// Build and bundle the standalone Geyser extension into the server mod.
+tasks.named('processResources') {
+    dependsOn(':geyser-extension:jar')
+    from(project(':geyser-extension').tasks.named('jar')) {
+        into 'META-INF/citizenbedrock'
+        rename { 'citizen-cinematics-geyser.jar' }
+    }
+}
