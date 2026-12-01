@@ -5,7 +5,7 @@ Branche de travail : `feature/bedrock-full-content-and-command-items`
 ## Périmètre confirmé
 
 - Un seul objet « Cahier Citizen » pour les joueurs Bedrock.
-- Le cahier ouvre un menu de services joueurs.
+- Le cahier ouvre un menu de services joueurs organisé en rubriques avec retour au menu principal.
 - Aucun accès aux commandes / écrans d'administration.
 - CitizenBoutique est désactivé du cahier pour le moment.
 - CitizenChasse ne reçoit pas de bouton : le mod est déjà utilisable en jeu.
@@ -52,6 +52,31 @@ Détails des dimensions observées :
 Geyser représente une dimension Java personnalisée avec l'un de ses profils de dimension Bedrock (Overworld, Nether ou End) ; il ne convertit pas son générateur Java en générateur Bedrock. Ses contraintes de hauteur imposent aussi des bornes alignées sur 16 blocs. Le rapport automatique `citizenbedrock/pack/world-compatibility.json` inventorie les ressources de worldgen et détaille pour chaque dimension détectée son type, son générateur, son type de source de biomes, les limites `min_y`/`height` lorsqu'elles sont disponibles, la validité des contraintes de hauteur Geyser et le profil de dimension Bedrock de repli. Il ne convertit toutefois pas le générateur Java en génération Bedrock.
 
 Conséquence : il ne suffit pas de copier les textures. Les dimensions Citizen Guilds et Mahou Tsukai, ainsi que les biomes Terralith, Regions Unexplored, NetherEx et Luminous Nether, doivent être traités par adaptations spécifiques et tests en jeu.
+
+## Génération des structures : fonctionnement côté console
+
+Point important : **les structures ne doivent pas être régénérées par le client Bedrock**. Citizen tourne sur un serveur Java NeoForge ; c'est donc le serveur qui exécute Terralith, Repurposed Structures, Ice and Fire, Medieval Buildings et les autres générateurs. Geyser transmet ensuite les chunks déjà générés au joueur Bedrock. Convertir chaque structure Java en fichier de génération Bedrock `.mcstructure` serait une mauvaise approche pour ce serveur et ne ferait pas fonctionner les worldgen Java.
+
+L'archive `claude.zip` contient **3 552 fichiers de structures NBT/SNBT** répartis dans 14 mods. Les plus gros ensembles repérés sont :
+
+| Mod | Fichiers de structures |
+|---|---:|
+| Repurposed Structures | 3 162 |
+| Terralith | 173 |
+| Bosses of Rise | 63 |
+| Luminous Nether | 53 |
+| Improved Pillager Outpost | 44 |
+| Ice and Fire | 26 |
+| Fish of Thieves | 7 |
+| Medieval Buildings Nether Edition | 6 |
+| Farmer's Delight | 5 |
+| Medieval Buildings | 5 |
+| Medieval Buildings End Edition | 5 |
+| Autres mods | 3 |
+
+Le rapport automatique `pack/world-compatibility.json` inventorie maintenant aussi les fichiers `data/<namespace>/structure/*.nbt` et `structures/*.nbt`, en plus des définitions `worldgen/structure` et `worldgen/template_pool`. Il indique explicitement que la génération reste côté serveur Java et que la validation Bedrock porte sur la traduction des chunks : blocs, états, entités, dimensions et effets visuels.
+
+**Travail restant sur cette partie :** vérifier les blocs et entités utilisés par les palettes de structures, puis tester en jeu les structures représentatives sur un client Bedrock. Une structure peut bien apparaître dans le monde tout en contenant des blocs que Geyser remplace ou rend incorrectement.
 
 ## Mesures de ressources observées dans les JAR
 
@@ -114,10 +139,10 @@ Le convertisseur générique CitizenBedrock copie également les OGG déclarés 
 
 ## Développement en cours
 
-1. Cahier unique réservé aux joueurs Bedrock, remis à la connexion et après réapparition.
+1. Cahier unique réservé aux joueurs Bedrock, remis à la connexion et après réapparition ; menu organisé en rubriques Économie, Aventure, Communauté et Guides.
 2. Suppression de la boutique du menu et du bouton d'administration des guildes.
 3. Forçage de l'acceptation du pack de ressources Geyser.
-4. Génération d'un inventaire des dimensions, biomes et ressources de worldgen dans `pack/world-compatibility.json` ; poursuivre les adaptations spécifiques.
+4. Génération d'un inventaire des dimensions, biomes, structures NBT/SNBT et ressources de worldgen dans `pack/world-compatibility.json` ; contrôler les palettes des structures et les blocs reçus côté Bedrock.
 5. Étude et adaptations par familles : blocs/objets (incluant textures animées), biomes, entités, sons, dimensions et interfaces.
 6. Finaliser l'adaptation Bedrock du Rift directement dans CitizenGuilds : portail, faille céleste, particules et corne.
 7. Vérification des mises à jour des mods et mise à jour des mappings/adaptations à chaque évolution.
