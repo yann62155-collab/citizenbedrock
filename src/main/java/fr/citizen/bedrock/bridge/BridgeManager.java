@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.jar.JarFile;
 
 /**
  * Lance et surveille le pont Bedrock (ViaProxy + Geyser) dans un processus séparé.
@@ -192,6 +193,7 @@ public final class BridgeManager {
 
         // Pack de textures console (icônes, noms et textures des mods) : fabriqué avant le démarrage de Geyser
         fr.citizen.bedrock.pack.PackBuilder.ensure(root(), geyserFolder);
+        installCustomBiomeMappings(geyserJar, geyserFolder);
 
         // Ancienne version du module (extension Geyser) : remplacée par le programme séparé XboxAccount
         Files.deleteIfExists(geyserFolder.resolve("extensions").resolve("MCXboxBroadcastExtension.jar"));
@@ -277,6 +279,35 @@ public final class BridgeManager {
         int exit = p.waitFor();
         process = null;
         return exit;
+    }
+
+    /**
+     * Installs Citizen's generated biome mappings only when the downloaded Geyser JAR
+     * actually contains the custom-biome mappings reader introduced by Geyser PR #6829.
+     * This keeps stock Geyser installations untouched and automatically activates the
+     * mapping once an official compatible build is installed.
+     */
+    private static void installCustomBiomeMappings(Path geyserJar, Path geyserFolder) throws IOException {
+        Path generated = root().resolve("pack").resolve("geyser-custom-biomes.json");
+        Path destination = geyserFolder.resolve("custom_mappings").resolve("citizenbedrock_biomes.json");
+        if (!Files.exists(generated)) return;
+        if (!supportsCustomBiomeMappings(geyserJar)) {
+            Files.deleteIfExists(destination);
+            CitizenBedrock.LOGGER.info("[Citizen Bedrock] Biomes personnalisés préparés, en attente d'une version Geyser intégrant le lecteur de mappings (PR #6829).");
+            return;
+        }
+        Files.createDirectories(destination.getParent());
+        Files.copy(generated, destination, StandardCopyOption.REPLACE_EXISTING);
+        CitizenBedrock.LOGGER.info("[Citizen Bedrock] Mapping de biomes personnalisés Citizen installé dans Geyser.");
+    }
+
+    private static boolean supportsCustomBiomeMappings(Path geyserJar) {
+        try (JarFile jar = new JarFile(geyserJar.toFile())) {
+            return jar.getEntry("org/geysermc/geyser/registry/mappings/versions/biome/BiomeMappingsReader_v1.class") != null
+                    && jar.getEntry("org/geysermc/geyser/biome/custom/GeyserCustomBiomeDefinition.class") != null;
+        } catch (IOException ignored) {
+            return false;
+        }
     }
 
     private static int freeLocalPort() throws IOException {
