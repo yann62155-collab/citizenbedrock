@@ -13,8 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Cahier Citizen des joueurs Bedrock : ouvre le cahier dans l'inventaire pour accéder aux fonctions du serveur
- * avec les fonctions du serveur, sans rien taper.
+ * Cahier Citizen des joueurs Bedrock : accès aux fonctions disponibles sur le serveur sans saisir de commandes.
  */
 public final class QuickMenu {
     private static final long DOUBLE_TAP_MS = 450;
@@ -54,7 +53,6 @@ public final class QuickMenu {
                 "textures/items/saddle", () -> fr.citizen.bedrock.ConsoleMounts.dismount(player)));
         if (mods.isLoaded("citizenhub")) entries.add(new Entry("Registre du Royaume\n§8toutes les fonctions (/citizen)", "textures/items/book_writable", () -> run(player, "citizen")));
         if (mods.isLoaded("citizeneconomy")) entries.add(new Entry("Banque & factures\n§8économie (/ceconomy)", "textures/items/gold_ingot", () -> run(player, "ceconomy")));
-§8l'échoppe du royaume", "textures/items/emerald", () -> CitizenExtrasBridge.openShop(player)));
         if (mods.isLoaded("citizenmancie")) entries.add(new Entry("Grimoire\n§8lancer un sort", "textures/items/book_enchanted", () -> CitizenExtrasBridge.openSpells(player)));
         if (mods.isLoaded("citizenfactions")) entries.add(new Entry("Faction\n§8(/factions)", "textures/items/banner_pattern", () -> run(player, "factions")));
         if (mods.isLoaded("citizenguilds")) entries.add(new Entry("Guilde\n§8membres, banque, donjons", "textures/items/iron_sword", () -> CitizenExtrasBridge.openGuild(player)));
