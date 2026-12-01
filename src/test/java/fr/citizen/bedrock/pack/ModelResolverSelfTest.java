@@ -39,6 +39,14 @@ public final class ModelResolverSelfTest {
                       ]
                     }
                     """, StandardCharsets.UTF_8);
+            Files.writeString(blockstates.resolve("multiple_compatible.json"), """
+                    {
+                      "multipart": [
+                        { "when": { "powered": "true" }, "apply": { "model": "test:block/two_cuboids" } },
+                        { "when": { "facing": "north" }, "apply": { "model": "test:block/two_cuboids" } }
+                      ]
+                    }
+                    """, StandardCharsets.UTF_8);
             Files.writeString(blockstates.resolve("variant.json"), """
                     {
                       "variants": {
@@ -204,6 +212,16 @@ public final class ModelResolverSelfTest {
                     "non-matching multipart state should not resolve");
             require(resolver.variant("test:multiple", Map.of("facing", "north", "powered", "true")) == null,
                     "composite multipart state must not be flattened to a false full cube");
+            List<ModelResolver.Variant> compatibleParts = resolver.variants("test:multiple_compatible",
+                    Map.of("facing", "north", "powered", "true"));
+            require(compatibleParts != null && compatibleParts.size() == 2,
+                    "all applicable multipart pieces should be retained");
+            ModelResolver.BlockShape combinedMultipart = resolver.blockShape(compatibleParts);
+            require(combinedMultipart != null && combinedMultipart.cuboids().size() == 4,
+                    "compatible multipart pieces should merge into one multi-cuboid shape");
+            require(resolver.blockShape(resolver.variants("test:multiple",
+                            Map.of("facing", "north", "powered", "true"))) == null,
+                    "multipart pieces with incompatible textures should remain unsupported");
 
             ModelResolver.Variant classic = resolver.variant("test:variant",
                     Map.of("facing", "north", "powered", "true"));
