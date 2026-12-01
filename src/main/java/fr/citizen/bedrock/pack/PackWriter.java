@@ -250,7 +250,6 @@ public final class PackWriter {
         List<Map<String, String>> cuboidKeys = new ArrayList<>();
         List<String> allTextureKeys = new ArrayList<>(keys.values());
         if (partialGeometry) {
-            int index = 0;
             for (ModelResolver.Cuboid cuboid : look.shape().cuboids()) {
                 ModelResolver.CubeFaces cubeFaces = cuboid.faces() == null ? faces : cuboid.faces();
                 Map<String, String> perFace = new LinkedHashMap<>();
@@ -261,7 +260,6 @@ public final class PackWriter {
                     allTextureKeys.add(key);
                 }
                 cuboidKeys.add(perFace);
-                index++;
             }
         }
         String method = "opaque";
@@ -387,7 +385,7 @@ public final class PackWriter {
         JsonArray geometries = new JsonArray();
         geometries.add(geometry);
         JsonObject root = new JsonObject();
-        root.addProperty("format_version", "1.12.0");
+        root.addProperty("format_version", "1.21.0");
         root.add("minecraft:geometry", geometries);
         files.put("models/blocks/citizen_" + fileId + ".geo.json", GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
     }
