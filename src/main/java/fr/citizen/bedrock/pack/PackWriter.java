@@ -362,12 +362,12 @@ public final class PackWriter {
                 });
             }
             JsonObject uv = new JsonObject();
-            uv.add("down", uvFace(from[0], 16 - to[2], to[0], 16 - from[2], cuboid.uvRotations().getOrDefault("down", 0), cuboidMaterialName(cuboidIndex, "down")));
-            uv.add("up", uvFace(from[0], from[2], to[0], to[2], cuboid.uvRotations().getOrDefault("up", 0), cuboidMaterialName(cuboidIndex, "up")));
-            uv.add("north", uvFace(16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1], cuboid.uvRotations().getOrDefault("north", 0), cuboidMaterialName(cuboidIndex, "north")));
-            uv.add("south", uvFace(from[0], 16 - to[1], to[0], 16 - from[1], cuboid.uvRotations().getOrDefault("south", 0), cuboidMaterialName(cuboidIndex, "south")));
-            uv.add("west", uvFace(from[2], 16 - to[1], to[2], 16 - from[1], cuboid.uvRotations().getOrDefault("west", 0), cuboidMaterialName(cuboidIndex, "west")));
-            uv.add("east", uvFace(16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1], cuboid.uvRotations().getOrDefault("east", 0), cuboidMaterialName(cuboidIndex, "east")));
+            uv.add("down", cuboidUvFace(cuboid, "down", from[0], 16 - to[2], to[0], 16 - from[2], cuboidIndex));
+            uv.add("up", cuboidUvFace(cuboid, "up", from[0], from[2], to[0], to[2], cuboidIndex));
+            uv.add("north", cuboidUvFace(cuboid, "north", 16 - to[0], 16 - to[1], 16 - from[0], 16 - from[1], cuboidIndex));
+            uv.add("south", cuboidUvFace(cuboid, "south", from[0], 16 - to[1], to[0], 16 - from[1], cuboidIndex));
+            uv.add("west", cuboidUvFace(cuboid, "west", from[2], 16 - to[1], to[2], 16 - from[1], cuboidIndex));
+            uv.add("east", cuboidUvFace(cuboid, "east", 16 - to[2], 16 - to[1], 16 - from[2], 16 - from[1], cuboidIndex));
             cube.add("uv", uv);
             cubes.add(cube);
             cuboidIndex++;
@@ -392,6 +392,18 @@ public final class PackWriter {
 
     private static String cuboidMaterialName(int index, String face) {
         return "citizen_cube_" + index + "_" + face;
+    }
+
+    private static JsonObject cuboidUvFace(ModelResolver.Cuboid cuboid, String face,
+                                           double defaultU1, double defaultV1, double defaultU2, double defaultV2,
+                                           int cuboidIndex) {
+        double[] explicit = cuboid.faceUvs().get(face);
+        double u1 = explicit == null ? defaultU1 : explicit[0];
+        double v1 = explicit == null ? defaultV1 : explicit[1];
+        double u2 = explicit == null ? defaultU2 : explicit[2];
+        double v2 = explicit == null ? defaultV2 : explicit[3];
+        return uvFace(u1, v1, u2, v2, cuboid.uvRotations().getOrDefault(face, 0),
+                cuboidMaterialName(cuboidIndex, face));
     }
 
     private static JsonObject uvFace(double u1, double v1, double u2, double v2, int rotation, String materialInstance) {
