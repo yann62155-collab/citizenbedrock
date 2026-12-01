@@ -43,6 +43,8 @@ Comptage des fichiers d'assets dans les JAR de l'archive (textures PNG/TGA, mod�
 
 Ces nombres décrivent les fichiers présents dans les JAR, pas le nombre de ressources déjà compatibles avec Bedrock.
 
+Analyse des définitions audio Java de l'archive : 602 événements déclarés, 1 157 variantes OGG directement référencées et 241 références sans fichier OGG correspondant. Le convertisseur Bedrock ajouté traite les variantes OGG simples ; les références d'événements en chaîne et les formats non OGG restent à examiner séparément.
+
 ## État du code CitizenBedrock observé
 
 - PackBuilder parcourt les répertoires `assets` des mods chargés.
