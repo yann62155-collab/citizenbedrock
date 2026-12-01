@@ -38,8 +38,11 @@ public final class EntitySubstitutes {
             }
         }
         if (!(entity instanceof LivingEntity)) {
-            // Mécanisme du Rift : cristal de l'End comme substitut visible sur Bedrock.
-            if (key.toString().equals("citizenguilds:rift_mechanism")) return EntityType.END_CRYSTAL;
+            // Le cristal n'est qu'un transport Geyser : le pack Bedrock remplace entièrement son apparence
+            // par le modèle animé des anneaux dorés du Rift. Si le pack ne peut pas être généré, on le masque.
+            if (key.toString().equals("citizenguilds:rift_mechanism")) {
+                return fr.citizen.bedrock.pack.PackBuilder.hasRiftModel() ? EntityType.END_CRYSTAL : null;
+            }
             // portail 3D des donjons de guilde : apparence fournie par le pack console (sur le crâne de wither)
             if (key.toString().equals("citizenguilds:dungeon_gate_visual") && fr.citizen.bedrock.pack.PackBuilder.hasGateModel()) {
                 return EntityType.WITHER_SKULL;
