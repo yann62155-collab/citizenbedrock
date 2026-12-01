@@ -102,6 +102,13 @@ public final class PackBuilder {
                 } catch (RuntimeException ignored) {
                 }
             }
+            WorldCompatibilityAudit.Summary worldAudit = null;
+            try {
+                worldAudit = WorldCompatibilityAudit.write(root);
+            } catch (java.io.IOException auditError) {
+                CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Rapport de compatibilité des mondes impossible à écrire.", auditError);
+            }
+
             AssetIndex assets = AssetIndex.of(roots);
             ModelResolver models = new ModelResolver(assets);
             Images images = new Images(assets);
@@ -199,6 +206,7 @@ public final class PackBuilder {
             dragonModels = dragons > 0;
             gateModel = gate;
             summary = result.items() + " objets, " + result.blocks() + " blocs" + (sounds > 0 ? ", " + sounds + " sons" : "") + (dragons > 0 ? ", " + dragons + " modèles de dragons" : "")
+                    + (worldAudit != null ? ", audit mondes : " + worldAudit.compact() : "")
                     + " (pack v" + result.version()
                     + (result.changed() ? ", mis à jour" : "") + ")";
             built = true;
