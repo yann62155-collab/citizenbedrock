@@ -66,18 +66,22 @@ public final class PosterBridge {
     private static final AtomicInteger NEXT_MAP = new AtomicInteger(1_900_000);
     /** clé d'image -> numéro de carte (partagé entre joueurs). */
     private static final Map<String, Integer> MAP_IDS = new ConcurrentHashMap<>();
-    private static final Map<String, byte[]> COLORS = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> LOADING = new ConcurrentHashMap<>();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL).build();
 
-    /** Affiches montrées à un joueur : position -> cadre. */
-    private record Shown(int entityId, String key) {
+    /** Affiches montrées à un joueur : position -> cadres (1 en temps normal, 3x3 quand on la lit de près). */
+    private record Shown(List<Integer> entityIds, String key, boolean big) {
     }
 
     private static final Map<UUID, Map<BlockPos, Shown>> SHOWN = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<Integer, BlockPos>> FRAMES = new ConcurrentHashMap<>();
     private static final Map<UUID, String> LEVEL = new ConcurrentHashMap<>();
+    private static final Map<String, Optional<BufferedImage>> IMAGES = new ConcurrentHashMap<>();
+    private static final Map<String, byte[][]> TILES = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> NEAREST_IDX = new ConcurrentHashMap<>();
+    private static int[] paletteRgb;
+    private static byte[] paletteId;
 
     private PosterBridge() {
     }
@@ -86,12 +90,17 @@ public final class PosterBridge {
         return ModList.get().isLoaded("citizenaffiches");
     }
 
-    /** Toutes les 2 secondes : affiches proches à montrer / enlever. */
     public static void tick(ServerPlayer player) {
-        if (!enabled() || player.tickCount % 40 != 0) return;
+        if (!enabled()) return;
+        if (player.tickCount % 40 == 0) scan(player);
+        if (player.tickCount % 4 == 0) reading(player);
+    }
+
+    /** Toutes les 2 secondes : affiches proches à montrer / enlever. */
+    private static void scan(ServerPlayer player) {
         UUID id = player.getUUID();
-        Map<BlockPos, Shown> shown = SHOWN.computeIfAbsent(id, k -> new HashMap<>());
-        Map<Integer, BlockPos> frames = FRAMES.computeIfAbsent(id, k -> new HashMap<>());
+        Map<BlockPos, Shown> shown = SHOWN.computeIfAbsent(id, k -> new ConcurrentHashMap<>());
+        Map<Integer, BlockPos> frames = FRAMES.computeIfAbsent(id, k -> new ConcurrentHashMap<>());
         String level = player.level().dimension().location().toString();
         if (!level.equals(LEVEL.put(id, level))) {
             // changement de monde : les anciens cadres ont disparu côté console
@@ -112,25 +121,33 @@ public final class PosterBridge {
                 }
             }
         }
-        List<Integer> remove = new ArrayList<>();
-        for (var it = shown.entrySet().iterator(); it.hasNext(); ) {
-            var e = it.next();
+        for (var e : new ArrayList<>(shown.entrySet())) {
             String key = found.get(e.getKey());
-            if (key == null || !key.equals(e.getValue().key())) {
-                remove.add(e.getValue().entityId());
-                frames.remove(e.getValue().entityId());
-                it.remove();
-            }
+            if (key == null || !key.equals(e.getValue().key())) hide(player, e.getKey());
         }
-        if (!remove.isEmpty()) player.connection.send(new ClientboundRemoveEntitiesPacket(remove.stream().mapToInt(Integer::intValue).toArray()));
         for (Map.Entry<BlockPos, String> e : found.entrySet()) {
-            if (shown.containsKey(e.getKey())) continue;
-            byte[] colors = colors(e.getValue());
-            if (colors == null) continue; // image en cours de chargement : au prochain passage
-            int entityId = NEXT_ENTITY.getAndIncrement();
-            show(player, e.getKey(), e.getValue(), colors, entityId);
-            shown.put(e.getKey(), new Shown(entityId, e.getValue()));
-            frames.put(entityId, e.getKey());
+            if (!shown.containsKey(e.getKey())) show(player, e.getKey(), e.getValue(), false);
+        }
+    }
+
+    /**
+     * Lecture, comme sur PC : regarder l'affiche de près l'agrandit (3x3 cadres, image 3 fois plus nette),
+     * reculer d'un bloc la remet à sa taille.
+     */
+    private static void reading(ServerPlayer player) {
+        Map<BlockPos, Shown> shown = SHOWN.get(player.getUUID());
+        if (shown == null || shown.isEmpty()) return;
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getViewVector(1f);
+        for (var e : new ArrayList<>(shown.entrySet())) {
+            Vec3 c = Vec3.atCenterOf(e.getKey());
+            double dist = eye.distanceTo(c);
+            boolean looking = look.dot(c.subtract(eye).normalize()) > 0.86;
+            boolean wantBig = e.getValue().big() ? dist <= 3.6 : (dist <= 2.6 && looking);
+            if (wantBig != e.getValue().big()) {
+                hide(player, e.getKey());
+                show(player, e.getKey(), e.getValue().key(), wantBig);
+            }
         }
     }
 
@@ -149,6 +166,7 @@ public final class PosterBridge {
     /** Coup ou clic sur le cadre : casser l'affiche, ou (accroupi) choisir son image. */
     public static void interact(ServerPlayer player, BlockPos pos, boolean attack) {
         if (attack) {
+            hide(player, pos);
             player.gameMode.destroyBlock(pos);
         } else if (player.isShiftKeyDown()) {
             CitizenModsBridge.editPoster(player, pos);
@@ -157,21 +175,56 @@ public final class PosterBridge {
 
     // ------------------------------------------------------------------ envoi
 
-    private static void show(ServerPlayer player, BlockPos pos, String key, byte[] colors, int entityId) {
-        int mapId = MAP_IDS.computeIfAbsent(key, k -> NEXT_MAP.getAndIncrement());
-        player.connection.send(new ClientboundMapItemDataPacket(new MapId(mapId), (byte) 0, true, Optional.empty(),
-                Optional.of(new MapItemSavedData.MapPatch(0, 0, 128, 128, colors))));
+    private static void hide(ServerPlayer player, BlockPos pos) {
+        Map<BlockPos, Shown> shown = SHOWN.get(player.getUUID());
+        Map<Integer, BlockPos> frames = FRAMES.get(player.getUUID());
+        if (shown == null) return;
+        Shown s = shown.remove(pos);
+        if (s == null) return;
+        if (frames != null) s.entityIds().forEach(frames::remove);
+        player.connection.send(new ClientboundRemoveEntitiesPacket(s.entityIds().stream().mapToInt(Integer::intValue).toArray()));
+    }
+
+    private static void show(ServerPlayer player, BlockPos pos, String key, boolean big) {
         BlockState state = player.level().getBlockState(pos);
         Direction facing = Direction.NORTH;
         for (var p : state.getProperties()) {
             if (p.getName().equals("facing") && state.getValue(p) instanceof Direction d) facing = d;
         }
-        player.connection.send(new ClientboundAddEntityPacket(entityId, UUID.randomUUID(), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                0f, facing.toYRot(), EntityType.ITEM_FRAME, facing.get3DDataValue(), Vec3.ZERO, 0));
-        ItemStack map = new ItemStack(Items.FILLED_MAP);
-        map.set(DataComponents.MAP_ID, new MapId(mapId));
-        player.connection.send(new ClientboundSetEntityDataPacket(entityId, List.of(
-                new SynchedEntityData.DataValue<>(8, EntityDataSerializers.ITEM_STACK, map))));
+        Direction right = facing.getCounterClockWise(); // droite du joueur qui regarde l'affiche
+        int n = big ? 3 : 1;
+        List<BlockPos> spots = new ArrayList<>();
+        for (int row = 0; row < n; row++) {
+            for (int col = 0; col < n; col++) {
+                BlockPos at = pos.relative(right, col - (n - 1) / 2).above((n - 1) / 2 - row);
+                // l'affiche agrandie ne recouvre que de l'air (sinon elle reste petite)
+                if (!at.equals(pos) && !player.level().getBlockState(at).isAir()) {
+                    show(player, pos, key, false);
+                    return;
+                }
+                spots.add(at);
+            }
+        }
+        byte[][] tiles = tiles(key, n);
+        if (tiles == null) return; // image en cours de chargement : au prochain passage
+        List<Integer> ids = new ArrayList<>();
+        Map<Integer, BlockPos> frames = FRAMES.computeIfAbsent(player.getUUID(), k -> new ConcurrentHashMap<>());
+        for (int i = 0; i < spots.size(); i++) {
+            int mapId = MAP_IDS.computeIfAbsent(key + "#" + n + "#" + i, k -> NEXT_MAP.getAndIncrement());
+            player.connection.send(new ClientboundMapItemDataPacket(new MapId(mapId), (byte) 0, true, Optional.empty(),
+                    Optional.of(new MapItemSavedData.MapPatch(0, 0, 128, 128, tiles[i]))));
+            BlockPos at = spots.get(i);
+            int entityId = NEXT_ENTITY.getAndIncrement();
+            player.connection.send(new ClientboundAddEntityPacket(entityId, UUID.randomUUID(), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5,
+                    0f, facing.toYRot(), EntityType.ITEM_FRAME, facing.get3DDataValue(), Vec3.ZERO, 0));
+            ItemStack map = new ItemStack(Items.FILLED_MAP);
+            map.set(DataComponents.MAP_ID, new MapId(mapId));
+            player.connection.send(new ClientboundSetEntityDataPacket(entityId, List.of(
+                    new SynchedEntityData.DataValue<>(8, EntityDataSerializers.ITEM_STACK, map))));
+            ids.add(entityId);
+            frames.put(entityId, pos);
+        }
+        SHOWN.computeIfAbsent(player.getUUID(), k -> new ConcurrentHashMap<>()).put(pos, new Shown(ids, key, big));
     }
 
     // ------------------------------------------------------------------ affiches
@@ -193,15 +246,22 @@ public final class PosterBridge {
 
     // ------------------------------------------------------------------ images -> carte
 
-    /** Pixels de carte (128x128, couleurs de carte Minecraft) ; null si l'image se charge encore. */
-    private static byte[] colors(String key) {
-        byte[] cached = COLORS.get(key);
+    /** Pixels de carte pour n x n cadres (128x128 chacun) ; null si l'image se charge encore. */
+    private static byte[][] tiles(String key, int n) {
+        String cacheKey = key + "#" + n;
+        byte[][] cached = TILES.get(cacheKey);
         if (cached != null) return cached;
-        if (key.isEmpty()) {
-            byte[] blank = toMap(null);
-            COLORS.put(key, blank);
-            return blank;
-        }
+        Optional<BufferedImage> img = image(key);
+        if (img == null) return null;
+        byte[][] out = toMap(img.orElse(null), n);
+        TILES.put(cacheKey, out);
+        return out;
+    }
+
+    private static Optional<BufferedImage> image(String key) {
+        if (key.isEmpty()) return Optional.empty();
+        Optional<BufferedImage> cached = IMAGES.get(key);
+        if (cached != null) return cached;
         if (LOADING.putIfAbsent(key, true) != null) return null;
         Thread t = new Thread(() -> {
             BufferedImage img = null;
@@ -210,7 +270,7 @@ public final class PosterBridge {
             } catch (Exception e) {
                 CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Image d'affiche illisible pour la console : {}", key);
             }
-            COLORS.put(key, toMap(img));
+            IMAGES.put(key, Optional.ofNullable(img));
             LOADING.remove(key);
         }, "CitizenBedrock-Affiche");
         t.setDaemon(true);
@@ -246,38 +306,69 @@ public final class PosterBridge {
         return bytes == null ? null : ImageIO.read(new ByteArrayInputStream(bytes));
     }
 
-    /** Image réduite à 128x128 (proportions gardées, fond papier) puis convertie en couleurs de carte. */
-    private static byte[] toMap(BufferedImage src) {
+    /**
+     * Image réduite à n x 128 pixels de côté (proportions gardées, fond papier), convertie en couleurs de carte
+     * avec un tramage léger (dégradés et petits textes plus lisibles), puis découpée en n x n cartes.
+     */
+    static byte[][] toMap(BufferedImage src, int n) {
         System.setProperty("java.awt.headless", "true");
-        BufferedImage canvas = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
+        int size = 128 * n;
+        BufferedImage canvas = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = canvas.createGraphics();
         g.setColor(new java.awt.Color(0xE8D8B0)); // papier
-        g.fillRect(0, 0, 128, 128);
+        g.fillRect(0, 0, size, size);
         if (src != null) {
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            double s = Math.min(128.0 / src.getWidth(), 128.0 / src.getHeight());
+            double s = Math.min((double) size / src.getWidth(), (double) size / src.getHeight());
             int w = Math.max(1, (int) Math.round(src.getWidth() * s)), h = Math.max(1, (int) Math.round(src.getHeight() * s));
-            g.drawImage(src, (128 - w) / 2, (128 - h) / 2, w, h, null);
+            // réduction par moyenne de zone : bien plus nette que l'interpolation simple sur les textes
+            java.awt.Image scaled = src.getScaledInstance(w, h, java.awt.Image.SCALE_AREA_AVERAGING);
+            g.drawImage(scaled, (size - w) / 2, (size - h) / 2, null);
         }
         g.dispose();
-        byte[] out = new byte[128 * 128];
-        for (int y = 0; y < 128; y++) {
-            for (int x = 0; x < 128; x++) out[x + y * 128] = nearest(canvas.getRGB(x, y));
+        if (paletteRgb == null) buildPalette();
+        float[][] err = new float[size * size][3];
+        byte[] all = new byte[size * size];
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int i = x + y * size;
+                int p = canvas.getRGB(x, y);
+                float r = clamp(((p >> 16) & 255) + err[i][0]), gg = clamp(((p >> 8) & 255) + err[i][1]), b = clamp((p & 255) + err[i][2]);
+                int idx = nearestIndex((int) r, (int) gg, (int) b);
+                all[i] = paletteId[idx];
+                int c = paletteRgb[idx];
+                float er = (r - ((c >> 16) & 255)) * 0.7f, eg = (gg - ((c >> 8) & 255)) * 0.7f, eb = (b - (c & 255)) * 0.7f;
+                spread(err, size, x + 1, y, er, eg, eb, 7 / 16f);
+                spread(err, size, x - 1, y + 1, er, eg, eb, 3 / 16f);
+                spread(err, size, x, y + 1, er, eg, eb, 5 / 16f);
+                spread(err, size, x + 1, y + 1, er, eg, eb, 1 / 16f);
+            }
         }
-        return out;
+        byte[][] tiles = new byte[n * n][128 * 128];
+        for (int ty = 0; ty < n; ty++) {
+            for (int tx = 0; tx < n; tx++) {
+                byte[] tile = tiles[tx + ty * n];
+                for (int y = 0; y < 128; y++) System.arraycopy(all, (ty * 128 + y) * size + tx * 128, tile, y * 128, 128);
+            }
+        }
+        return tiles;
     }
 
-    private static int[] paletteRgb;
-    private static byte[] paletteId;
-    private static final Map<Integer, Byte> NEAREST = new ConcurrentHashMap<>();
+    private static float clamp(float v) {
+        return Math.max(0, Math.min(255, v));
+    }
 
-    private static byte nearest(int argb) {
-        int key = ((argb >> 19) & 31) << 10 | ((argb >> 11) & 31) << 5 | ((argb >> 3) & 31);
-        Byte cached = NEAREST.get(key);
+    private static void spread(float[][] err, int size, int x, int y, float r, float g, float b, float f) {
+        if (x < 0 || x >= size || y >= size) return;
+        float[] e = err[x + y * size];
+        e[0] += r * f;
+        e[1] += g * f;
+        e[2] += b * f;
+    }
+
+    private static int nearestIndex(int r, int gg, int b) {
+        int key = (r >> 3) << 10 | (gg >> 3) << 5 | (b >> 3);
+        Integer cached = NEAREST_IDX.get(key);
         if (cached != null) return cached;
-        if (paletteRgb == null) buildPalette();
-        int r = (argb >> 16) & 255, gg = (argb >> 8) & 255, b = argb & 255;
         int best = 0;
         long bestD = Long.MAX_VALUE;
         for (int i = 0; i < paletteRgb.length; i++) {
@@ -289,8 +380,8 @@ public final class PosterBridge {
                 best = i;
             }
         }
-        NEAREST.put(key, paletteId[best]);
-        return paletteId[best];
+        NEAREST_IDX.put(key, best);
+        return best;
     }
 
     private static synchronized void buildPalette() {
@@ -319,7 +410,7 @@ public final class PosterBridge {
 
     /** Pour la commande d'état / tests. */
     public static int cachedImages() {
-        return COLORS.size();
+        return IMAGES.size();
     }
 
     static boolean isBedrock(ServerPlayer p) {
