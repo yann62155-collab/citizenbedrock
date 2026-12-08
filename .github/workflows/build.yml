@@ -2,7 +2,7 @@ name: Compilation et autotest
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, fix/bedrock-neoforge-config-payloads ]
   workflow_dispatch:
 
 permissions:
