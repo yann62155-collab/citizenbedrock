@@ -131,6 +131,15 @@ public final class PacketFilter {
             if (fr.citizen.bedrock.forms.CitizenExtrasBridge.HANDLED_CHANNELS.contains(id.toString())) {
                 return null; // canal annoncé « présent » pour la console mais affiché par nos menus
             }
+            // Un client Bedrock via Geyser/ViaProxy n'est pas un client NeoForge.
+            // Ne jamais lui transmettre les payloads internes NeoForge (registres gelés,
+            // synchronisation des data maps, négociation réseau, etc.). Certains peuvent
+            // dépasser la limite de taille du protocole et provoquer une déconnexion ;
+            // leur réponse peut ensuite être traitée avec un contexte Netty déjà fermé.
+            if ("neoforge".equals(id.getNamespace())) {
+                CitizenBedrock.LOGGER.debug("[Citizen Bedrock] Payload NeoForge {} ignoré pour un joueur Bedrock.", id);
+                return null;
+            }
             boolean allowed = NetworkRegistry.hasChannel((ICommonPacketListener) listener, id);
             return allowed ? packet : null;
         }
