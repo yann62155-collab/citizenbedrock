@@ -507,6 +507,14 @@ public final class PacketFilter {
             Map<ResourceLocation, IntList> tags = ((TagNetworkPayloadAccessor) (Object) entry.getValue()).citizenbedrock$tags();
             Map<ResourceLocation, IntList> filtered = new HashMap<>();
             for (Map.Entry<ResourceLocation, IntList> tag : tags.entrySet()) {
+                // Geyser ne connaît pas les tags créés par les mods. Même avec un contenu
+                // filtré, conserver leurs milliers de noms peut faire dépasser la limite
+                // de taille du paquet de synchronisation des tags.
+                if (!RemapTables.isVanilla(tag.getKey())) {
+                    changed = true;
+                    continue;
+                }
+
                 IntList ids = new IntArrayList();
                 for (int id : tag.getValue()) {
                     Object value = registry.byId(id);
@@ -516,7 +524,12 @@ public final class PacketFilter {
                         changed = true;
                     }
                 }
-                filtered.put(tag.getKey(), ids);
+                if (!ids.isEmpty()) {
+                    filtered.put(tag.getKey(), ids);
+                } else {
+                    // Les tags vanilla devenus vides n'apportent rien au client Bedrock.
+                    changed = true;
+                }
             }
             result.put(entry.getKey(), TagNetworkPayloadAccessor.citizenbedrock$create(filtered));
         }
