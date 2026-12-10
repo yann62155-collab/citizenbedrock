@@ -498,7 +498,10 @@ public final class PacketFilter {
         for (Map.Entry<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload> entry : packet.getTags().entrySet()) {
             Registry<Object> registry = (Registry<Object>) BuiltInRegistries.REGISTRY.get(entry.getKey().location());
             if (registry == null) {
-                result.put(entry.getKey(), entry.getValue()); // registre de données : connu du client
+                // Les registres de données NeoForge/datapacks ne sont pas connus du client Bedrock
+                // derrière Geyser. Les transmettre peut gonfler ClientboundUpdateTagsPacket au-delà
+                // de la limite Netty de 8 Mio et faire échouer la connexion console.
+                changed = true;
                 continue;
             }
             Map<ResourceLocation, IntList> tags = ((TagNetworkPayloadAccessor) (Object) entry.getValue()).citizenbedrock$tags();
