@@ -10,6 +10,8 @@ import net.minecraft.network.protocol.Packet;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -25,6 +27,10 @@ public abstract class PacketEncoderMixin {
     @Unique
     private static final int CITIZENBEDROCK_LARGE_PACKET_THRESHOLD = 1024 * 1024;
 
+    // Rehausse le plafond uniquement pour les connexions Bedrock relayées par Geyser.
+    @Unique
+    private static final int CITIZENBEDROCK_BEDROCK_PACKET_LIMIT = 16 * 1024 * 1024;
+
     @Unique
     private static final ThreadLocal<Integer> CITIZENBEDROCK_PACKET_START = new ThreadLocal<>();
 
@@ -33,6 +39,13 @@ public abstract class PacketEncoderMixin {
 
     @Unique
     private static final Set<String> CITIZENBEDROCK_REPORTED_PACKETS = ConcurrentHashMap.newKeySet();
+
+    @ModifyConstant(method = "encode", constant = @Constant(intValue = 8388608))
+    private int citizenbedrock$bedrockPacketLimit(int vanillaLimit) {
+        return CITIZENBEDROCK_PACKET_SESSION.get() != null
+                ? CITIZENBEDROCK_BEDROCK_PACKET_LIMIT
+                : vanillaLimit;
+    }
 
     @Inject(method = "encode(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/protocol/Packet;Lio/netty/buffer/ByteBuf;)V",
             at = @At("HEAD"))
