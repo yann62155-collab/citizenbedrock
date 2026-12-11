@@ -97,15 +97,20 @@ public final class ContainerBridge {
             session.pendingContainers.remove(open.getContainerId());
             AbstractContainerMenu menu = player.containerMenu;
             if (menu == null || menu.containerId != open.getContainerId()) return;
+            String menuId = menuId(menu);
             if (fr.citizen.bedrock.forms.EasyNpcBridge.tryShow(player, menu)) {
+                fr.citizen.bedrock.diag.Diagnostics.menu(menuId, "menu Bedrock (Easy NPC)");
                 session.hiddenContainers.add(menu.containerId);
                 return;
             }
             if (fr.citizen.bedrock.forms.CitizenModsBridge.replaceMenu(player, menu)) {
+                fr.citizen.bedrock.diag.Diagnostics.menu(menuId, "menu Bedrock (Citizen)");
                 session.hiddenContainers.add(menu.containerId);
                 return;
             }
             Mapping mapping = build(player, menu);
+            fr.citizen.bedrock.diag.Diagnostics.menu(menuId, mapping == null ? "NON ADAPTÉ (aucune case : écran dessiné par le mod)"
+                    : mapping.paginated ? "coffre paginé (" + mapping.modSlots.length + " cases)" : "coffre (" + mapping.modSlots.length + " cases)");
             if (mapping == null) {
                 session.hiddenContainers.add(open.getContainerId());
                 player.closeContainer();
@@ -119,6 +124,15 @@ public final class ContainerBridge {
             player.connection.send(new ClientboundOpenScreenPacket(menu.containerId, CHESTS[rows - 1], open.getTitle()));
             menu.sendAllDataToRemote();
         });
+    }
+
+    private static String menuId(AbstractContainerMenu menu) {
+        try {
+            var key = net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(menu.getType());
+            return key == null ? menu.getClass().getName() : key.toString();
+        } catch (RuntimeException e) {
+            return menu.getClass().getName(); // certains menus n'ont pas de type (menu joueur)
+        }
     }
 
     @Nullable

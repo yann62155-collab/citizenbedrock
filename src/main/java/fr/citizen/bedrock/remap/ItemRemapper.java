@@ -73,6 +73,29 @@ public final class ItemRemapper {
         return out;
     }
 
+    /** Objet de secours (papier nommé) quand la conversion normale a échoué. */
+    public static ItemStack safeStandIn(ItemStack stack, RuntimeException error) {
+        String id;
+        try {
+            id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        } catch (RuntimeException e) {
+            id = "?";
+        }
+        fr.citizen.bedrock.diag.Diagnostics.error("Objet " + id + " : " + error);
+        ItemStack out = new ItemStack(Items.PAPER, Math.max(1, Math.min(99, stack.getCount())));
+        String name;
+        try {
+            name = stack.getHoverName().getString();
+        } catch (RuntimeException e) {
+            name = id;
+        }
+        out.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(style -> style.withItalic(false)));
+        CompoundTag tag = new CompoundTag();
+        tag.putString(MARKER, id);
+        out.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        return out;
+    }
+
     private static boolean hasModdedData(ItemStack stack) {
         for (Map.Entry<DataComponentType<?>, Optional<?>> entry : stack.getComponentsPatch().entrySet()) {
             if (!RemapTables.isVanilla(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(entry.getKey()))) {

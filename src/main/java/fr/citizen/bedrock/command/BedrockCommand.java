@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 /**
  * /citizenbedrock statut   : état du pont et joueurs console connectés
  * /citizenbedrock relancer : redémarre le pont sans redémarrer le serveur
+ * /citizenbedrock rapport  : liste les mods pas encore (ou mal) adaptés aux consoles, dans un dossier + .zip à envoyer
  */
 public final class BedrockCommand {
     private BedrockCommand() {
@@ -45,6 +46,7 @@ public final class BedrockCommand {
         dispatcher.register(Commands.literal("citizenbedrock")
                 .requires(source -> source.hasPermission(3))
                 .then(Commands.literal("statut").executes(ctx -> status(ctx.getSource())))
+                .then(Commands.literal("rapport").executes(ctx -> report(ctx.getSource())))
                 .then(Commands.literal("relancer").executes(ctx -> {
                     ctx.getSource().sendSuccess(() -> Component.literal("§6[Citizen Bedrock] §eRelance du pont..."), true);
                     Thread t = new Thread(BridgeManager::restart, "CitizenBedrock-Relance");
@@ -53,6 +55,40 @@ public final class BedrockCommand {
                     return 1;
                 }))
                 .executes(ctx -> status(ctx.getSource())));
+    }
+
+    private static int report(CommandSourceStack source) {
+        var server = source.getServer();
+        var players = fr.citizen.bedrock.diag.CompatReport.snapshotPlayers(server);
+        source.sendSuccess(() -> Component.literal("§6[Citizen Bedrock] §eAnalyse de tous les mods en cours..."), false);
+        Thread t = new Thread(() -> {
+            try {
+                java.nio.file.Path zip = fr.citizen.bedrock.diag.CompatReport.generate(players);
+                String file = zip.getFileName().toString();
+                String folder = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().toAbsolutePath().normalize()
+                        .relativize(zip.getParent().toAbsolutePath().normalize()).toString().replace('\\', '/');
+                String url = "http://" + fr.citizen.bedrock.web.WebServer.address() + "/rapport/" + file;
+                server.execute(() -> {
+                    source.sendSuccess(() -> Component.literal("§6[Citizen Bedrock] §aRapport prêt ! §eDossier (FTP) : §f" + folder + "/"
+                            + file.replace(".zip", "") + "/ §eet archive §f" + file), false);
+                    if (fr.citizen.bedrock.web.WebServer.running()) {
+                        source.sendSuccess(() -> Component.literal("§e➜ §n§bClique ici pour télécharger le rapport (.zip)§r §7— envoie-le à Claude")
+                                .withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                                                net.minecraft.network.chat.ClickEvent.Action.OPEN_URL, url))
+                                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent(
+                                                net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal(url)))), false);
+                    }
+                    source.sendSuccess(() -> Component.literal("§7Résumé dans LISEZMOI.txt. Fais-le de préférence quand un joueur console est connecté."), false);
+                });
+                fr.citizen.bedrock.CitizenBedrock.LOGGER.info("[Citizen Bedrock] Rapport de compatibilité : {} ({})", zip, url);
+            } catch (Exception e) {
+                fr.citizen.bedrock.CitizenBedrock.LOGGER.error("[Citizen Bedrock] Rapport impossible", e);
+                server.execute(() -> source.sendFailure(Component.literal("§c[Citizen Bedrock] Rapport impossible : " + e.getMessage())));
+            }
+        }, "CitizenBedrock-Rapport");
+        t.setDaemon(true);
+        t.start();
+        return 1;
     }
 
     private static int status(CommandSourceStack source) {

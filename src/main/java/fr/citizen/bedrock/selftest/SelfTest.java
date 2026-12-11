@@ -208,6 +208,40 @@ public final class SelfTest {
             }
         }
 
+        // Livre de recettes console : vanilla uniquement, recettes à cases vides gardées (pioche...)
+        {
+            var all = new java.util.ArrayList<>(server.getRecipeManager().getRecipes());
+            var filtered = fr.citizen.bedrock.remap.RecipeFilter.filter(
+                    new net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket(all), server.registryAccess());
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            filtered.getRecipes().forEach(h -> ids.add(h.id().toString()));
+            check(ids.contains("minecraft:wooden_pickaxe") && ids.contains("minecraft:crafting_table") && ids.contains("minecraft:furnace"),
+                    "recettes vanilla gardées pour les consoles (" + filtered.getRecipes().size() + " / " + all.size() + ")");
+        }
+
+        // /citizenbedrock rapport : dossier + archive, téléchargeable sur la page web
+        {
+            java.nio.file.Path zip = fr.citizen.bedrock.diag.CompatReport.generate(java.util.List.of());
+            check(java.nio.file.Files.size(zip) > 200 && java.nio.file.Files.isRegularFile(
+                    zip.resolveSibling(zip.getFileName().toString().replace(".zip", "")).resolve("LISEZMOI.txt")), "rapport de compatibilité généré");
+            String lisez = java.nio.file.Files.readString(zip.resolveSibling(zip.getFileName().toString().replace(".zip", "")).resolve("LISEZMOI.txt"));
+            check(lisez.contains("MODS À ADAPTER"), "rapport lisible");
+            CitizenBedrock.LOGGER.info("[Citizen Bedrock] [test] Rapport :\n{}", lisez);
+            if (fr.citizen.bedrock.BedrockConfig.VALUES.portCinematiques > 0) {
+                try (java.net.Socket web = new java.net.Socket("127.0.0.1", fr.citizen.bedrock.BedrockConfig.VALUES.portCinematiques)) {
+                    web.getOutputStream().write(("GET /rapport/" + zip.getFileName() + " HTTP/1.1\r\nHost: test\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    byte[] reply = web.getInputStream().readAllBytes();
+                    String head = new String(reply, 0, Math.min(reply.length, 300), java.nio.charset.StandardCharsets.ISO_8859_1);
+                    check(head.startsWith("HTTP/1.1 200") && head.contains("application/zip"), "rapport téléchargeable par lien");
+                }
+                try (java.net.Socket web = new java.net.Socket("127.0.0.1", fr.citizen.bedrock.BedrockConfig.VALUES.portCinematiques)) {
+                    web.getOutputStream().write("GET /rapport/../citizenbedrock.json HTTP/1.1\r\nHost: test\r\n\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    String reply = new String(web.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                    check(reply.startsWith("HTTP/1.1 404"), "aucun autre fichier accessible par le lien du rapport");
+                }
+            }
+        }
+
         // 4. Connexion d'un faux joueur console sur le vrai serveur (poignée de main, login, configuration, jeu)
         server.submit(() -> {
             BlockPos spawn = server.overworld().getSharedSpawnPos();

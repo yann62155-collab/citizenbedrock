@@ -32,7 +32,10 @@ public final class EconomyBridge {
             VIEW, "fr.citizen.economy.platform",
             "citizenfactions:view", "fr.citizen.factions.platform");
 
-    private record Btn(String label, String action, Map<String, String> args, String confirm) {
+    private record Btn(String label, String action, Map<String, String> args, String confirm, boolean inLine) {
+        Btn(String label, String action, Map<String, String> args, String confirm) {
+            this(label, action, args, confirm, false);
+        }
     }
 
     private EconomyBridge() {
@@ -88,7 +91,7 @@ public final class EconomyBridge {
             for (JsonElement be : arr(line, "b")) {
                 Btn b = btn(be.getAsJsonObject());
                 String prefix = t.isEmpty() ? "" : shorten(t) + " — ";
-                buttons.add(new Btn(prefix + b.label(), b.action(), b.args(), b.confirm()));
+                buttons.add(new Btn(prefix + b.label(), b.action(), b.args(), b.confirm(), true));
             }
         }
         for (JsonElement be : arr(v, "buttons")) {
@@ -100,6 +103,24 @@ public final class EconomyBridge {
             BedrockForms.Simple form = BedrockForms.simple(title, text.toString().trim());
             for (Btn b : buttons) form.button(b.label());
             form.onClick(i -> fire(player, pkg, buttons.get(i), id, nonce, Map.of())).send(player);
+            return;
+        }
+
+        // Écran riche (caisse, stock...) : boutons de ligne + champs. Une liste déroulante de 200 actions
+        // est inutilisable à la manette : menu à boutons, et les champs sont demandés seulement
+        // pour les actions générales qui en ont besoin (Encaisser, Créer le produit...).
+        boolean lineButtons = buttons.stream().anyMatch(Btn::inLine);
+        if (lineButtons || buttons.size() > 4) {
+            BedrockForms.Simple form = BedrockForms.simple(title, text.toString().trim());
+            for (Btn b : buttons) form.button(b.inLine() || b.action().equals("open") ? b.label() : b.label() + " ✎");
+            form.onClick(i -> {
+                Btn b = buttons.get(i);
+                if (b.inLine() || b.action().equals("open")) {
+                    fire(player, pkg, b, id, nonce, Map.of());
+                } else {
+                    askFields(player, pkg, title, fields, b, id, nonce);
+                }
+            }).send(player);
             return;
         }
 
@@ -134,6 +155,22 @@ public final class EconomyBridge {
             if (!buttons.isEmpty()) {
                 fire(player, pkg, buttons.get(Math.max(0, Math.min(chosen, buttons.size() - 1))), id, nonce, filled);
             }
+        }).send(player);
+    }
+
+    /** Deuxième étape des écrans riches : on remplit les champs puis l'action choisie part. */
+    private static void askFields(ServerPlayer player, String pkg, String title, JsonArray fields, Btn b, String id, String nonce) {
+        BedrockForms.Custom form = BedrockForms.custom(title + " — " + shorten(b.label()));
+        List<String> fieldIds = new ArrayList<>();
+        for (JsonElement fe : fields) {
+            JsonObject f = fe.getAsJsonObject();
+            fieldIds.add(str(f, "id"));
+            form.input(str(f, "label"), "", str(f, "value"));
+        }
+        form.onSubmit(values -> {
+            Map<String, String> filled = new LinkedHashMap<>();
+            for (int i = 0; i < fieldIds.size(); i++) filled.put(fieldIds.get(i), i < values.size() && values.get(i) != null ? values.get(i) : "");
+            fire(player, pkg, b, id, nonce, filled);
         }).send(player);
     }
 

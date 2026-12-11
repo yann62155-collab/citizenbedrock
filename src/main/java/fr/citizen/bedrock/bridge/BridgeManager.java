@@ -72,6 +72,16 @@ public final class BridgeManager {
     /** Erreurs signalées par Geyser au chargement du pack de textures / des correspondances. */
     public static final java.util.List<String> MAPPING_ERRORS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** Dernières lignes du pont (ViaProxy + Geyser) pour /citizenbedrock rapport. */
+    public static final java.util.Deque<String> BRIDGE_LOG = new java.util.concurrent.ConcurrentLinkedDeque<>();
+    /** Dernières alertes / erreurs du pont, gardées plus longtemps. */
+    public static final java.util.Deque<String> BRIDGE_PROBLEMS = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
+    private static void keep(java.util.Deque<String> deque, String line, int max) {
+        deque.addLast(line);
+        while (deque.size() > max) deque.pollFirst();
+    }
+
     public static Path root() {
         return FMLPaths.GAMEDIR.get().resolve(CitizenBedrock.MODID);
     }
@@ -267,6 +277,12 @@ public final class BridgeManager {
                 if ((lower.contains("mapping") || lower.contains("resource pack") || lower.contains("custom block") || lower.contains("custom item"))
                         && (lower.contains("error") || lower.contains("invalid") || lower.contains("failed") || lower.contains("exception"))) {
                     MAPPING_ERRORS.add(clean);
+                }
+                String stamped = java.time.LocalTime.now().withNano(0) + " " + clean;
+                keep(BRIDGE_LOG, stamped, 1500);
+                if (lower.contains("warn") || lower.contains("error") || lower.contains("exception") || lower.contains("failed")
+                        || lower.contains("erreur") || lower.contains("\tat ")) {
+                    keep(BRIDGE_PROBLEMS, stamped, 600);
                 }
                 CitizenBedrock.LOGGER.info("[Pont] {}", clean);
             }

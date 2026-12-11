@@ -73,6 +73,7 @@ public final class PacketFilter {
         try {
             return processUnsafe(packet, session, listener);
         } catch (RuntimeException e) {
+            fr.citizen.bedrock.diag.Diagnostics.error(packet.getClass().getSimpleName() + " : " + e);
             if (!errorLogged) {
                 errorLogged = true;
                 CitizenBedrock.LOGGER.error("[Citizen Bedrock] Erreur de conversion du paquet {} (affichée une seule fois).",
@@ -132,6 +133,7 @@ public final class PacketFilter {
                 return null; // canal annoncé « présent » pour la console mais affiché par nos menus
             }
             boolean allowed = NetworkRegistry.hasChannel((ICommonPacketListener) listener, id);
+            if (!allowed) fr.citizen.bedrock.diag.Diagnostics.droppedChannel(id.toString());
             return allowed ? packet : null;
         }
 
@@ -312,20 +314,9 @@ public final class PacketFilter {
 
         // --- Recettes, tags et statistiques moddés
         if (packet instanceof ClientboundUpdateRecipesPacket recipes) {
-            // Les recettes moddees ne sont pas exécutables côté Bedrock. Certaines recettes
-            // utilisent un serializer vanilla tout en contenant des objets moddes : elles
-            // gonflent fortement le paquet et ne sont de toute façon pas utilisables sur console.
-            // On conserve uniquement les recettes vanilla dont ingrédients ET résultat sont vanilla.
-            if (!(listener instanceof ServerGamePacketListenerImpl game)) {
-                return packet;
-            }
-            List<RecipeHolder<?>> kept = new ArrayList<>();
-            for (RecipeHolder<?> holder : recipes.getRecipes()) {
-                if (isBedrockCompatibleRecipe(holder, game.player.registryAccess())) {
-                    kept.add(holder);
-                }
-            }
-            return kept.size() == recipes.getRecipes().size() ? packet : new ClientboundUpdateRecipesPacket(kept);
+            // Livre de recettes console : vanilla uniquement (le paquet complet dépassait 8 Mo avec Create)
+            net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            return server == null ? new ClientboundUpdateRecipesPacket(List.of()) : RecipeFilter.filter(recipes, server.registryAccess());
         }
         if (packet instanceof ClientboundUpdateTagsPacket tags) {
             return filterTags(tags);
@@ -340,29 +331,6 @@ public final class PacketFilter {
         return packet;
     }
 
-    /**
-     * Une recette est envoyée à Bedrock uniquement si son serializer, ses ingrédients
-     * et son résultat utilisent des objets vanilla. Le serveur Java conserve toutes ses recettes.
-     */
-    private static boolean isBedrockCompatibleRecipe(RecipeHolder<?> holder, net.minecraft.core.RegistryAccess registries) {
-        if (!RemapTables.isVanilla(BuiltInRegistries.RECIPE_SERIALIZER.getKey(holder.value().getSerializer()))) {
-            return false;
-        }
-        for (net.minecraft.world.item.crafting.Ingredient ingredient : holder.value().getIngredients()) {
-            net.minecraft.world.item.ItemStack[] options = ingredient.getItems();
-            if (options.length == 0) {
-                return false;
-            }
-            for (net.minecraft.world.item.ItemStack option : options) {
-                if (!RemapTables.isVanilla(BuiltInRegistries.ITEM.getKey(option.getItem()))) {
-                    return false;
-                }
-            }
-        }
-        net.minecraft.world.item.ItemStack result = holder.value().getResultItem(registries);
-        return result.isEmpty() || RemapTables.isVanilla(BuiltInRegistries.ITEM.getKey(result.getItem()));
-    }
-
     /** Remplace l'apparition d'une créature moddée par une créature vanilla ou un personnage. */
     @Nullable
     private static Packet<?> substitute(ClientboundAddEntityPacket add, BedrockSession session, ServerCommonPacketListenerImpl listener) {
@@ -372,6 +340,10 @@ public final class PacketFilter {
         }
         net.minecraft.world.entity.Entity entity = game.player.serverLevel().getEntity(add.getId());
         EntityType<?> target = entity == null ? null : EntitySubstitutes.choose(entity);
+        if (entity != null) {
+            fr.citizen.bedrock.diag.Diagnostics.entity(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString(),
+                    target == null ? "cachée" : BuiltInRegistries.ENTITY_TYPE.getKey(target).toString());
+        }
         if (target == null) {
             session.hiddenEntities.add(add.getId());
             return null;

@@ -58,6 +58,7 @@ public abstract class PacketEncoderMixin {
                 int encodedBytes = out.writerIndex() - start;
                 if (encodedBytes >= CITIZENBEDROCK_LARGE_PACKET_THRESHOLD) {
                     String packetName = packet.getClass().getName();
+                    fr.citizen.bedrock.diag.Diagnostics.bigPacket(packetName, encodedBytes);
                     if (CITIZENBEDROCK_REPORTED_PACKETS.add(packetName)) {
                         CitizenBedrock.LOGGER.warn(
                                 "[CitizenBedrock] Gros paquet envoyé à une session Bedrock : {} ({} octets). "
