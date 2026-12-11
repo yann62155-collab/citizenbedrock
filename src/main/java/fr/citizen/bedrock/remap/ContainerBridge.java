@@ -12,64 +12,94 @@ import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * Menus moddés « à cases » (sacs, machines, fours...) affichés aux consoles comme un coffre de la bonne taille.
- * Les cases du mod sont rangées dans le coffre, l'inventaire du joueur en dessous ; chaque clic est
- * retraduit vers la vraie case côté serveur, donc la machine fonctionne normalement.
+ * Menus moddés affichés aux consoles comme des coffres.
+ * Les clics restent reliés aux vraies cases du menu serveur : aucune recette ou règle
+ * de machine n'est exécutée côté client.
  */
 public final class ContainerBridge {
     private static final MenuType<?>[] CHESTS = {
             MenuType.GENERIC_9x1, MenuType.GENERIC_9x2, MenuType.GENERIC_9x3,
             MenuType.GENERIC_9x4, MenuType.GENERIC_9x5, MenuType.GENERIC_9x6
     };
+    private static final int PAGE_SIZE = 45;
+    private static final int PREVIOUS_SLOT = 45;
+    private static final int NEXT_SLOT = 53;
 
-    /** Correspondance des cases pour un menu ouvert. */
     public static final class Mapping {
         final int[] clientToServer;
         final int[] serverToClient;
         final int clientSize;
+        final int[] modSlots;
+        final int[] playerSlots;
+        final boolean paginated;
+        volatile int page;
 
         Mapping(int[] clientToServer, int serverSize) {
+            this(clientToServer, serverSize, new int[0], new int[36], false);
+        }
+
+        Mapping(int[] clientToServer, int serverSize, int[] modSlots, int[] playerSlots, boolean paginated) {
             this.clientToServer = clientToServer;
             this.clientSize = clientToServer.length;
+            this.modSlots = modSlots;
+            this.playerSlots = playerSlots;
+            this.paginated = paginated;
             this.serverToClient = new int[serverSize];
-            java.util.Arrays.fill(serverToClient, -1);
-            for (int c = 0; c < clientToServer.length; c++) {
-                int s = clientToServer[c];
-                if (s >= 0 && s < serverSize) serverToClient[s] = c;
+            Arrays.fill(this.serverToClient, -1);
+            rebuildPageMap();
+        }
+
+        synchronized void rebuildPageMap() {
+            Arrays.fill(clientToServer, -1);
+            Arrays.fill(serverToClient, -1);
+            int visible = paginated ? PAGE_SIZE : Math.min(modSlots.length, clientSize - 36);
+            int start = paginated ? page * PAGE_SIZE : 0;
+            int machineArea = paginated ? 54 : clientSize - 36;
+            for (int c = 0; c < machineArea && c < visible; c++) {
+                int index = start + c;
+                if (index >= modSlots.length) break;
+                int server = modSlots[index];
+                clientToServer[c] = server;
+                serverToClient[server] = c;
+            }
+            int base = paginated ? 54 : machineArea;
+            for (int k = 0; k < 27; k++) {
+                int server = playerSlots[9 + k];
+                clientToServer[base + k] = server;
+                if (server >= 0) serverToClient[server] = base + k;
+            }
+            for (int k = 0; k < 9; k++) {
+                int server = playerSlots[k];
+                clientToServer[base + 27 + k] = server;
+                if (server >= 0) serverToClient[server] = base + 27 + k;
             }
         }
     }
 
-    private ContainerBridge() {
-    }
+    private ContainerBridge() {}
 
-    /**
-     * Le serveur ouvre un menu moddé : on attend qu'il soit réellement ouvert (fin du tick),
-     * puis on envoie un coffre et son contenu réorganisé.
-     */
     public static void scheduleOpen(ServerPlayer player, BedrockSession session, ClientboundOpenScreenPacket open) {
         session.pendingContainers.add(open.getContainerId());
         player.server.execute(() -> {
             session.pendingContainers.remove(open.getContainerId());
             AbstractContainerMenu menu = player.containerMenu;
-            if (menu == null || menu.containerId != open.getContainerId()) {
-                return; // menu déjà fermé
-            }
-            // Dialogue de PNJ Easy NPC : menu Bedrock avec le texte et les boutons du PNJ
+            if (menu == null || menu.containerId != open.getContainerId()) return;
             if (fr.citizen.bedrock.forms.EasyNpcBridge.tryShow(player, menu)) {
                 session.hiddenContainers.add(menu.containerId);
                 return;
             }
-            // Menus Citizen remplacés par un menu Bedrock (établi de menuiserie...)
             if (fr.citizen.bedrock.forms.CitizenModsBridge.replaceMenu(player, menu)) {
                 session.hiddenContainers.add(menu.containerId);
                 return;
@@ -84,7 +114,7 @@ public final class ContainerBridge {
             session.containerMappings.put(menu.containerId, mapping);
             Runnable onClose = fr.citizen.bedrock.forms.CitizenModsBridge.closeAction(player, menu);
             if (onClose != null) session.closeActions.put(menu.containerId, onClose);
-            int rows = (mapping.clientSize - 36) / 9;
+            int rows = mapping.paginated ? 6 : (mapping.clientSize - 36) / 9;
             player.connection.send(new ClientboundOpenScreenPacket(menu.containerId, CHESTS[rows - 1], open.getTitle()));
             menu.sendAllDataToRemote();
         });
@@ -92,36 +122,34 @@ public final class ContainerBridge {
 
     @Nullable
     private static Mapping build(ServerPlayer player, AbstractContainerMenu menu) {
-        List<Integer> modSlots = new ArrayList<>();
-        int[] playerSlots = new int[36]; // index d'inventaire joueur -> case serveur
-        java.util.Arrays.fill(playerSlots, -1);
+        List<Integer> mod = new ArrayList<>();
+        int[] playerSlots = new int[36];
+        Arrays.fill(playerSlots, -1);
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);
             if (slot.container == player.getInventory()) {
                 int inv = slot.getContainerSlot();
                 if (inv >= 0 && inv < 36) playerSlots[inv] = i;
             } else {
-                modSlots.add(i);
+                mod.add(i);
             }
         }
-        if (modSlots.isEmpty()) return null;
-        int rows = Math.min(6, Math.max(1, (modSlots.size() + 8) / 9));
-        if (modSlots.size() > 54) {
-            CitizenBedrock.LOGGER.debug("[Citizen Bedrock] Menu de {} cases : seules les 54 premières sont affichées sur console.", modSlots.size());
+        if (mod.isEmpty()) return null;
+        int[] modSlots = mod.stream().mapToInt(Integer::intValue).toArray();
+        boolean paginated = modSlots.length > 54;
+        int rows = paginated ? 6 : Math.min(6, Math.max(1, (modSlots.length + 8) / 9));
+        int clientSize = rows * 9 + 36;
+        int[] clientToServer = new int[clientSize];
+        Arrays.fill(clientToServer, -1);
+        if (!paginated) {
+            for (int c = 0; c < rows * 9 && c < modSlots.length; c++) clientToServer[c] = modSlots[c];
         }
-        int[] clientToServer = new int[rows * 9 + 36];
-        java.util.Arrays.fill(clientToServer, -1);
-        for (int c = 0; c < rows * 9 && c < modSlots.size(); c++) {
-            clientToServer[c] = modSlots.get(c);
+        if (paginated) {
+            CitizenBedrock.LOGGER.debug("[Citizen Bedrock] Menu de {} cases affiché sur {} pages Bedrock.",
+                    modSlots.length, (modSlots.length + PAGE_SIZE - 1) / PAGE_SIZE);
         }
-        // Inventaire principal (index 9 à 35) puis barre rapide (0 à 8), comme dans un coffre vanilla
-        int base = rows * 9;
-        for (int k = 0; k < 27; k++) clientToServer[base + k] = playerSlots[9 + k];
-        for (int k = 0; k < 9; k++) clientToServer[base + 27 + k] = playerSlots[k];
-        return new Mapping(clientToServer, menu.slots.size());
+        return new Mapping(clientToServer, menu.slots.size(), modSlots, playerSlots, paginated);
     }
-
-    // ------------------------------------------------------------------ paquets sortants
 
     public static ClientboundContainerSetContentPacket content(Mapping m, ClientboundContainerSetContentPacket p) {
         NonNullList<ItemStack> items = NonNullList.withSize(m.clientSize, ItemStack.EMPTY);
@@ -130,21 +158,54 @@ public final class ContainerBridge {
             int s = m.clientToServer[c];
             if (s >= 0 && s < server.size()) items.set(c, server.get(s));
         }
+        if (m.paginated) {
+            if (m.page > 0) {
+                ItemStack previous = new ItemStack(Items.ARROW);
+                previous.setHoverName(Component.literal("§ePage précédente"));
+                items.set(PREVIOUS_SLOT, previous);
+            }
+            int pages = (m.modSlots.length + PAGE_SIZE - 1) / PAGE_SIZE;
+            ItemStack indicator = new ItemStack(Items.PAPER);
+            indicator.setHoverName(Component.literal("§fPage " + (m.page + 1) + " / " + pages));
+            items.set(49, indicator);
+            if (m.page + 1 < pages) {
+                ItemStack next = new ItemStack(Items.ARROW);
+                next.setHoverName(Component.literal("§aPage suivante"));
+                items.set(NEXT_SLOT, next);
+            }
+        }
         return new ClientboundContainerSetContentPacket(p.getContainerId(), p.getStateId(), items, p.getCarriedItem());
     }
 
     @Nullable
     public static ClientboundContainerSetSlotPacket slot(Mapping m, ClientboundContainerSetSlotPacket p) {
         int s = p.getSlot();
-        if (s < 0) return p; // objet tenu par la souris
+        if (s < 0) return p;
         int c = s < m.serverToClient.length ? m.serverToClient[s] : -1;
         if (c < 0) return null;
         return new ClientboundContainerSetSlotPacket(p.getContainerId(), p.getStateId(), c, p.getItem());
     }
 
-    // ------------------------------------------------------------------ clics de la console
+    /** Change de page sans envoyer les clics des boutons fictifs au menu réel. */
+    public static boolean handleNavigation(ServerPlayer player, BedrockSession session, ServerboundContainerClickPacket packet) {
+        Mapping m = session.containerMappings.get(packet.getContainerId());
+        if (m == null || !m.paginated || packet.getClickType() != ClickType.PICKUP
+                || packet.getButtonNum() != 0) return false;
+        int slot = packet.getSlotNum();
+        synchronized (m) {
+            if (slot == PREVIOUS_SLOT && m.page > 0) {
+                m.page--;
+            } else if (slot == NEXT_SLOT && m.page + 1 < (m.modSlots.length + PAGE_SIZE - 1) / PAGE_SIZE) {
+                m.page++;
+            } else {
+                return false;
+            }
+            m.rebuildPageMap();
+        }
+        player.containerMenu.sendAllDataToRemote();
+        return true;
+    }
 
-    /** Retraduit un clic du coffre vers la vraie case du menu moddé. null = clic impossible. */
     @Nullable
     public static ServerboundContainerClickPacket click(Mapping m, ServerboundContainerClickPacket p) {
         int slot = p.getSlotNum();
