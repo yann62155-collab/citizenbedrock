@@ -19,6 +19,7 @@ Les joueurs console se connectent à `mc312.boxtoplay.com`, port `30040`.
 ## Commandes (op)
 - `/citizenbedrock statut` : état du pont et joueurs console connectés.
 - `/citizenbedrock relancer` : redémarre le pont.
+- `/citizenbedrock rapport` : analyse tous les mods et liste ce qui n'est pas encore adapté aux consoles (objets sans icône, blocs sans texture, créatures invisibles, menus non adaptés, données non transmises, inventaires des joueurs console). Résultat dans `config/citizenbedrock/rapports/` (dossier + `.zip`) et lien cliquable de téléchargement dans le chat.
 
 ## Pour les autres mods Citizen
 `fr.citizen.bedrock.BedrockPlayers.isBedrock(player)` indique si un joueur est sur console.

@@ -17,7 +17,12 @@ public abstract class ItemStackStreamCodecMixin {
             at = @At("HEAD"), argsOnly = true)
     private ItemStack citizenbedrock$toVanilla(ItemStack stack) {
         if (BedrockContext.ANY && BedrockContext.isActive()) {
-            return ItemRemapper.toVanilla(stack);
+            try {
+                return ItemRemapper.toVanilla(stack);
+            } catch (RuntimeException e) {
+                // Un objet impossible à convertir ne doit jamais faire disparaître tout l'inventaire
+                return ItemRemapper.safeStandIn(stack, e);
+            }
         }
         return stack;
     }

@@ -99,6 +99,12 @@ public final class WebServer {
             String path = parts[1];
             int q = path.indexOf('?');
             if (q >= 0) path = path.substring(0, q);
+            if (path.startsWith("/rapport/")) {
+                if (!fr.citizen.bedrock.diag.CompatReport.serve(path.substring("/rapport/".length()), client.getOutputStream())) {
+                    respond(client.getOutputStream(), 404, "text/plain", "Rapport introuvable".getBytes(StandardCharsets.UTF_8), null);
+                }
+                return;
+            }
             CinemaPage.route(path, range, client.getOutputStream());
         } catch (IOException | RuntimeException ignored) {
             // client parti en cours de route
@@ -114,6 +120,10 @@ public final class WebServer {
             if (sb.length() > 8192) throw new IOException("ligne trop longue");
         }
         return c == -1 && sb.isEmpty() ? null : sb.toString();
+    }
+
+    public static void respondFile(OutputStream out, String type, byte[] body, String fileName) throws IOException {
+        respond(out, 200, type, body, "Content-Disposition: attachment; filename=\"" + fileName + "\"\r\n");
     }
 
     static void respond(OutputStream out, int status, String type, byte[] body, String extraHeaders) throws IOException {
