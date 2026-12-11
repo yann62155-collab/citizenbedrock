@@ -1,0 +1,44 @@
+name: Build Citizen Mutant Geyser Extension
+on:
+  pull_request:
+    paths:
+      - "geyser-extension/**"
+      - ".github/workflows/mutant-geyser.yml"
+  push:
+    branches: [main, "feature/mutant-monsters-geyser-custom-entities"]
+    paths:
+      - "geyser-extension/**"
+      - ".github/workflows/mutant-geyser.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate Bedrock JSON
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          root = pathlib.Path("geyser-extension/pack")
+          files = list(root.rglob("*.json"))
+          for path in files:
+              json.loads(path.read_text())
+          print(f"Validated {len(files)} JSON files")
+          PY
+      - name: Build extension
+        working-directory: geyser-extension
+        run: gradle build
+      - name: Package Bedrock resource pack
+        run: |
+          cd geyser-extension/pack
+          zip -qr ../build/citizen-mutants.mcpack .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citizen-mutants-geyser-build
+          path: |
+            geyser-extension/build/libs/*.jar
+            geyser-extension/build/citizen-mutants.mcpack

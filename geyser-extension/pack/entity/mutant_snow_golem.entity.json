@@ -1,0 +1,29 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "citizen:mutant_snow_golem",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/mutant_snow_golem"
+      },
+      "geometry": {
+        "default": "geometry.citizen.mutant_snow_golem"
+      },
+      "render_controllers": [
+        "controller.render.citizen_mutant"
+      ],
+      "animations": {
+        "move": "animation.citizen_mutant.move",
+        "attack": "animation.citizen_mutant.attack"
+      },
+      "scripts": {
+        "animate": [
+          "move"
+        ]
+      }
+    }
+  }
+}
