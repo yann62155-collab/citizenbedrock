@@ -6,6 +6,7 @@ import org.geysermc.geyser.api.event.lifecycle.GeyserDefineEntitiesEvent;
 import org.geysermc.geyser.api.event.java.ServerSpawnEntityEvent;
 import org.geysermc.geyser.api.event.lifecycle.GeyserDefineResourcePacksEvent;
 import org.geysermc.geyser.api.pack.PackCodec;
+import org.geysermc.geyser.api.pack.ResourcePack;
 import org.geysermc.geyser.api.extension.Extension;
 import org.geysermc.geyser.api.util.Identifier;
 
@@ -34,7 +35,7 @@ public final class MutantExtension implements Extension {
         Path pack = dataFolder().resolve("citizen-mutants.mcpack");
         if (Files.isRegularFile(pack)) {
             try {
-                event.register(PackCodec.path(pack));
+                event.register(ResourcePack.create(PackCodec.path(pack)));
                 logger().info("Registered Citizen Mutant Monsters resource pack.");
             } catch (Exception e) {
                 logger().error("Unable to register Citizen Mutant Monsters pack", e);
