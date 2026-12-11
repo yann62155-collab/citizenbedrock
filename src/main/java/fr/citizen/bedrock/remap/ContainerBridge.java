@@ -5,6 +5,7 @@ import fr.citizen.bedrock.CitizenBedrock;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
@@ -161,16 +162,16 @@ public final class ContainerBridge {
         if (m.paginated) {
             if (m.page > 0) {
                 ItemStack previous = new ItemStack(Items.ARROW);
-                previous.setHoverName(Component.literal("§ePage précédente"));
+                previous.set(DataComponents.CUSTOM_NAME, Component.literal("§ePage précédente"));
                 items.set(PREVIOUS_SLOT, previous);
             }
             int pages = (m.modSlots.length + PAGE_SIZE - 1) / PAGE_SIZE;
             ItemStack indicator = new ItemStack(Items.PAPER);
-            indicator.setHoverName(Component.literal("§fPage " + (m.page + 1) + " / " + pages));
+            indicator.set(DataComponents.CUSTOM_NAME, Component.literal("§fPage " + (m.page + 1) + " / " + pages));
             items.set(49, indicator);
             if (m.page + 1 < pages) {
                 ItemStack next = new ItemStack(Items.ARROW);
-                next.setHoverName(Component.literal("§aPage suivante"));
+                next.set(DataComponents.CUSTOM_NAME, Component.literal("§aPage suivante"));
                 items.set(NEXT_SLOT, next);
             }
         }
