@@ -28,6 +28,13 @@ public abstract class ServerGamePacketListenerImplMixin {
         }
         BedrockSession session = BedrockSession.get(player.connection.getConnection());
         if (session == null) return packet;
+        if (fr.citizen.bedrock.remap.ContainerBridge.handleNavigation(player, session, packet)) {
+            // Le clic sur une commande de pagination est traité localement : il ne doit jamais
+            // atteindre le menu serveur comme un clic sur une vraie case.
+            return new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(-1, packet.getStateId(), -999, 0,
+                    net.minecraft.world.inventory.ClickType.PICKUP, net.minecraft.world.item.ItemStack.EMPTY,
+                    new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>());
+        }
         fr.citizen.bedrock.remap.ContainerBridge.Mapping m = session.containerMappings.get(packet.getContainerId());
         if (m == null) return packet;
         net.minecraft.network.protocol.game.ServerboundContainerClickPacket mapped = fr.citizen.bedrock.remap.ContainerBridge.click(m, packet);
