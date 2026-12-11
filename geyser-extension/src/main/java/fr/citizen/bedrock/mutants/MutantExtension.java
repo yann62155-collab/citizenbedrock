@@ -34,10 +34,13 @@ public final class MutantExtension implements Extension {
     private final Map<String, CustomEntityDefinition> definitions = new ConcurrentHashMap<>();
     private final Set<String> detectedMods = ConcurrentHashMap.newKeySet();
     private final Set<String> detectedEntities = ConcurrentHashMap.newKeySet();
+    private boolean compatibilityLoaded;
 
-    public MutantExtension() {
+    private void ensureCompatibilityLoaded() {
+        if (compatibilityLoaded) return;
         entityMappings.putAll(DEFAULT_ENTITIES);
         loadCompatibilityRules();
+        compatibilityLoaded = true;
     }
 
     private void loadCompatibilityRules() {
@@ -68,6 +71,7 @@ public final class MutantExtension implements Extension {
 
     @Subscribe
     public void defineEntities(GeyserDefineEntitiesEvent event) {
+        ensureCompatibilityLoaded();
         entityMappings.values().stream().distinct().forEach(id -> {
             CustomEntityDefinition definition = CustomEntityDefinition.of(Identifier.of(id));
             definitions.put(id, definition);
