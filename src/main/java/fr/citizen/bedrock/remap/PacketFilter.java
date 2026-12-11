@@ -318,6 +318,14 @@ public final class PacketFilter {
         }
 
         // --- Recettes, tags et statistiques moddés
+        // --- Registres de la connexion (enchantements...) sans référence à des objets moddés
+        if (packet instanceof net.minecraft.network.protocol.configuration.ClientboundRegistryDataPacket registryData) {
+            return RegistrySanitizer.sanitize(registryData);
+        }
+        // --- Liste des commandes : arguments moddés remplacés par du texte (sinon ViaVersion rejette tout)
+        if (packet instanceof ClientboundCommandsPacket && listener instanceof ServerGamePacketListenerImpl cmdGame) {
+            return CommandTreeFilter.build(cmdGame.player);
+        }
         if (packet instanceof ClientboundUpdateRecipesPacket recipes) {
             // Livre de recettes console : vanilla uniquement (le paquet complet dépassait 8 Mo avec Create)
             net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();

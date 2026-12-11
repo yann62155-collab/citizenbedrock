@@ -86,7 +86,7 @@ public final class PackWriter {
         Map<String, JsonArray> byBase = new TreeMap<>();
         for (ItemEntry e : items) {
             String icon = e.bedrockId().replace(':', '.');
-            String path = "textures/citizen/items/" + e.bedrockId().substring(e.bedrockId().indexOf(':') + 1);
+            String path = shortPath("textures/citizen/items/", e.bedrockId().substring(e.bedrockId().indexOf(':') + 1));
             files.put(path + ".png", Images.png(e.icon()));
             JsonObject tex = new JsonObject();
             tex.addProperty("textures", path);
@@ -194,7 +194,7 @@ public final class PackWriter {
     /** Armure portée : « attachable » Bedrock avec la texture de l'armure du mod sur le modèle d'armure du joueur. */
     private void armor(ItemEntry e) {
         String key = e.bedrockId().substring(e.bedrockId().indexOf(':') + 1);
-        String texture = "textures/citizen/armor/" + key;
+        String texture = shortPath("textures/citizen/armor/", key);
         files.put(texture + ".png", Images.png(e.armorTexture()));
         String layer = switch (e.armorSlot()) {
             case "helmet" -> "helmet_layer_visible";
@@ -289,7 +289,7 @@ public final class PackWriter {
         BufferedImage img = images.texture(n);
         if (img == null) return null;
         if (tinted) img = Images.tint(img, Images.FOLIAGE);
-        String path = "textures/citizen/blocks/" + key.substring("citizen_".length());
+        String path = shortPath("textures/citizen/blocks/", key.substring("citizen_".length()));
         files.put(path + ".png", Images.png(img));
         terrainKeys.put(key, path);
         renderMethods.put(key, Images.renderMethod(img));
@@ -352,5 +352,13 @@ public final class PackWriter {
 
     public static List<String> nothing() {
         return new ArrayList<>();
+    }
+
+    /** Chemins de 80 caractères ou plus : certaines consoles n'affichent pas la texture. On raccourcit avec une empreinte. */
+    static String shortPath(String prefix, String name) {
+        if ((prefix + name + ".png").length() < 76) return prefix + name;
+        String hash = Integer.toHexString(name.hashCode() & 0x7fffffff);
+        int keep = Math.max(8, 70 - prefix.length() - hash.length() - 5);
+        return prefix + name.substring(0, Math.min(name.length(), keep)) + "_" + hash;
     }
 }

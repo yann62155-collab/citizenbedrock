@@ -219,6 +219,22 @@ public final class SelfTest {
                     "recettes vanilla gardées pour les consoles (" + filtered.getRecipes().size() + " / " + all.size() + ")");
         }
 
+        // Registre des enchantements : un enchantement moddé qui cite un objet moddé ne doit plus casser la console
+        {
+            net.minecraft.nbt.CompoundTag ench = new net.minecraft.nbt.CompoundTag();
+            ench.putString("supported_items", "create:potato_cannon");
+            ench.putString("exclusive_set", "#create:potato_enchants");
+            ench.putInt("max_level", 3);
+            var packet = new net.minecraft.network.protocol.configuration.ClientboundRegistryDataPacket(
+                    net.minecraft.core.registries.Registries.ENCHANTMENT,
+                    java.util.List.of(new net.minecraft.core.RegistrySynchronization.PackedRegistryEntry(
+                            ResourceLocation.parse("create:capacity"), java.util.Optional.of(ench))));
+            var clean = fr.citizen.bedrock.remap.RegistrySanitizer.sanitize(packet);
+            net.minecraft.nbt.CompoundTag out = (net.minecraft.nbt.CompoundTag) clean.entries().get(0).data().orElseThrow();
+            check(out.getString("supported_items").startsWith("#minecraft:") && !out.contains("exclusive_set") && out.getInt("max_level") == 3
+                    && clean.entries().get(0).id().toString().equals("create:capacity"), "enchantement moddé nettoyé pour la console (numéros conservés)");
+        }
+
         // /citizenbedrock rapport : dossier + archive, téléchargeable sur la page web
         {
             java.nio.file.Path zip = fr.citizen.bedrock.diag.CompatReport.generate(java.util.List.of());
@@ -304,6 +320,8 @@ public final class SelfTest {
         check(!result.encryptionRequested(), "pas de vérification Mojang pour le joueur console");
         check(result.chunks() > 0, "chunks reçus et convertis : " + result.chunks());
         check(result.disconnectReason() == null, "pas d'expulsion (" + result.disconnectReason() + ")");
+        check(fr.citizen.bedrock.diag.Diagnostics.ERRORS.keySet().stream().noneMatch(k -> k.startsWith("ClientboundCommandsPacket")),
+                "liste des commandes reconstruite pour la console sans erreur");
         for (int i = 0; i < 20 && FORM_CLICK.get() < 0; i++) Thread.sleep(250);
         check(FORM_CLICK.get() == 1, "menu Bedrock envoyé et réponse reçue (bouton " + FORM_CLICK.get() + ")");
         check(result.summary().contains("play:0x33"), "menu moddé (ouverture avancée NeoForge) affiché comme un coffre");
