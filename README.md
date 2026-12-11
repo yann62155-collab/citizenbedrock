@@ -22,3 +22,15 @@ Les joueurs console se connectent à `mc312.boxtoplay.com`, port `30040`.
 
 ## Pour les autres mods Citizen
 `fr.citizen.bedrock.BedrockPlayers.isBedrock(player)` indique si un joueur est sur console.
+
+
+## Détection automatique des mods
+Au démarrage, CitizenBedrock parcourt le registre Minecraft des entités et crée
+`config/citizenbedrock/detected-entities.json`. Le rapport liste les identifiants
+des créatures de chaque mod ainsi que leurs dimensions, afin de préparer des adaptations
+Bedrock spécifiques.
+
+Les entités moddés continuent d'utiliser le système de remplacement automatique
+(gabarit, type de créature et règles spéciales) lorsqu'aucun modèle Bedrock dédié n'existe.
+La détection ne crée pas magiquement les modèles 3D, textures ou animations : ces ressources
+doivent être conçues et ajoutées au pack pour obtenir une apparence fidèle.
