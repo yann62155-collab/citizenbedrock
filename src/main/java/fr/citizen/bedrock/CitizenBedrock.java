@@ -61,6 +61,7 @@ public final class CitizenBedrock {
 
     private void onServerStarted(ServerStartedEvent event) {
         RemapTables.build();
+        fr.citizen.bedrock.remap.ModEntityScanner.scan();
         BridgeManager.start(event.getServer());
         fr.citizen.bedrock.web.WebServer.start();
         if (SelfTest.ENABLED) {
