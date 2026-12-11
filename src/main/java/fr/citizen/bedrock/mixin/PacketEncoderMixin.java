@@ -40,7 +40,7 @@ public abstract class PacketEncoderMixin {
     @Unique
     private static final Set<String> CITIZENBEDROCK_REPORTED_PACKETS = ConcurrentHashMap.newKeySet();
 
-    @ModifyConstant(method = "encode", constant = @Constant(intValue = 8388608))
+    @ModifyConstant(method = "encode(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/protocol/Packet;Lio/netty/buffer/ByteBuf;)V", constant = @Constant(intValue = 8388608))
     private int citizenbedrock$bedrockPacketLimit(int vanillaLimit) {
         return CITIZENBEDROCK_PACKET_SESSION.get() != null
                 ? CITIZENBEDROCK_BEDROCK_PACKET_LIMIT
