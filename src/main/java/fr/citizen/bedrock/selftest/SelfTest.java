@@ -320,7 +320,7 @@ public final class SelfTest {
         check(!result.encryptionRequested(), "pas de vérification Mojang pour le joueur console");
         check(result.chunks() > 0, "chunks reçus et convertis : " + result.chunks());
         check(result.disconnectReason() == null, "pas d'expulsion (" + result.disconnectReason() + ")");
-        check(fr.citizen.bedrock.diag.Diagnostics.ERRORS.keySet().stream().noneMatch(k -> k.startsWith("ClientboundCommandsPacket")),
+        check(fr.citizen.bedrock.diag.Diagnostics.ERRORS.keySet().stream().noneMatch(err -> err.startsWith("ClientboundCommandsPacket")),
                 "liste des commandes reconstruite pour la console sans erreur");
         for (int i = 0; i < 20 && FORM_CLICK.get() < 0; i++) Thread.sleep(250);
         check(FORM_CLICK.get() == 1, "menu Bedrock envoyé et réponse reçue (bouton " + FORM_CLICK.get() + ")");
