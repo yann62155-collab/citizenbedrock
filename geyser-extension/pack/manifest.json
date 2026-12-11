@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Citizen Mutant Monsters",
+    "description": "Textures for Citizen Mutant Monsters Bedrock compatibility.",
+    "uuid": "d19c2c50-1c14-4d3e-9f4b-7d77f3a5a201",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      20,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "f7c04e92-2f6b-4a2d-9f3d-b8e8d4a9c302",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}
