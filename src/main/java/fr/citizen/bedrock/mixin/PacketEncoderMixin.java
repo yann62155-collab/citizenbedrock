@@ -19,8 +19,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Active les conversions pour les consoles et mesure les paquets réellement encodés.
- * Le diagnostic est volontairement passif : aucun paquet n'est supprimé ou modifié.
+ * Active les conversions pour les consoles, relève leur plafond d'encodage à 16 Mio
+ * et mesure les paquets réellement encodés. Les connexions Java conservent le plafond vanilla.
  */
 @Mixin(PacketEncoder.class)
 public abstract class PacketEncoderMixin {
