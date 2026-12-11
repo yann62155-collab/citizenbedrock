@@ -92,6 +92,11 @@ public final class PacketFilter {
             if (RemapTables.isVanilla(id) || "floodgate".equals(id.getNamespace())) {
                 return packet;
             }
+            // Menus moddés ouverts avec des données en plus (sacs à dos, machines Create, meubles...) :
+            // NeoForge les envoie sur son propre canal, inconnu de la console -> on les traite comme un menu normal
+            if (custom.payload() instanceof net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload adv) {
+                return processUnsafe(new ClientboundOpenScreenPacket(adv.windowId(), adv.menuType(), adv.name()), session, listener);
+            }
             // Cinématiques : titre affiché à l'écran de la console à la place de la vidéo
             List<Packet<?>> cinematic = fr.citizen.bedrock.forms.CinematicsBridge.translate(custom.payload());
             if (cinematic != null) {
