@@ -282,7 +282,8 @@ public final class SelfTest {
                     machine.setItem(4, new ItemStack(Items.DIAMOND, 5));
                     player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) ->
                             new net.minecraft.world.inventory.ChestMenu(testMenu.get(), id, inv, machine, 1),
-                            net.minecraft.network.chat.Component.literal("Machine de test")));
+                            net.minecraft.network.chat.Component.literal("Machine de test")),
+                            buf -> buf.writeVarInt(9)); // ouverture « avancée » NeoForge (sacs à dos, Create...)
                 });
                 // Un mod qui envoie des données sur son canal à un joueur console ne doit pas planter le serveur
                 PacketDistributor.sendToPlayer(player, new TestPayload());
@@ -305,7 +306,7 @@ public final class SelfTest {
         check(result.disconnectReason() == null, "pas d'expulsion (" + result.disconnectReason() + ")");
         for (int i = 0; i < 20 && FORM_CLICK.get() < 0; i++) Thread.sleep(250);
         check(FORM_CLICK.get() == 1, "menu Bedrock envoyé et réponse reçue (bouton " + FORM_CLICK.get() + ")");
-        check(result.summary().contains("play:0x33"), "menu moddé affiché comme un coffre");
+        check(result.summary().contains("play:0x33"), "menu moddé (ouverture avancée NeoForge) affiché comme un coffre");
         check(result.summary().contains("play:0x3e"), "PNJ moddé affiché comme personnage (profil envoyé)");
         for (int i = 0; i < 20 && BedrockPlayers.isBedrock(expected); i++) {
             Thread.sleep(500);
