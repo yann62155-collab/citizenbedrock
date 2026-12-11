@@ -327,7 +327,7 @@ public final class PacketFilter {
                 // (notamment smithing/crafting). Filtrer uniquement le serializer laisse
                 // passer des milliers de recettes moddees et leurs IDs/ingredients, ce qui
                 // peut faire depasser la limite Netty de 8 Mio au login Bedrock.
-                boolean vanillaId = RemapTables.isVanilla(holder.id().location());
+                boolean vanillaId = RemapTables.isVanilla(holder.id());
                 boolean vanillaSerializer = RemapTables.isVanilla(
                         BuiltInRegistries.RECIPE_SERIALIZER.getKey(holder.value().getSerializer()));
                 if (vanillaId && vanillaSerializer) {
