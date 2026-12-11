@@ -94,6 +94,17 @@ public final class EntitySubstitutes {
     private static EntityType<?> specialCreature(Entity entity, ResourceLocation key) {
         String path = key.getPath();
         String cls = entity.getClass().getName().toLowerCase(Locale.ROOT);
+
+        // Mutant Monsters : les modèles Java personnalisés ne peuvent pas être transmis tels quels
+        // à Bedrock. On choisit donc le mob vanilla le plus proche pour que chaque mutant reste visible.
+        if (key.getNamespace().equals("mutantmonsters")) {
+            if (path.contains("mutant_zombie")) return EntityType.ZOMBIE;
+            if (path.contains("mutant_skeleton")) return EntityType.SKELETON;
+            if (path.contains("mutant_creeper")) return EntityType.CREEPER;
+            if (path.contains("mutant_enderman")) return EntityType.ENDERMAN;
+            if (path.contains("mutant_snow_golem") || path.contains("mutant_snowman")) return EntityType.SNOW_GOLEM;
+            if (path.contains("spider_pig")) return EntityType.PIG;
+        }
         if (isDragon(entity)) return EntityType.ENDER_DRAGON;
         if (path.contains("hippogryph") || path.contains("amphithere") || path.contains("stymphalian")) return EntityType.PHANTOM;
         if (path.contains("hippocampus")) return EntityType.DOLPHIN;
