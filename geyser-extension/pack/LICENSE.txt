@@ -1,0 +1,1 @@
+Textures are derived from Fuzss/mutant-monsters (https://github.com/Fuzss/mutant-monsters), licensed under GNU Affero General Public License v3.0 (AGPL-3.0). This derived compatibility pack must be distributed under the applicable AGPL-3.0 terms. Original project license: https://github.com/Fuzss/mutant-monsters/blob/1.21.1/LICENSE.
