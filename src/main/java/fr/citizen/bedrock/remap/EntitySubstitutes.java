@@ -95,15 +95,26 @@ public final class EntitySubstitutes {
         String path = key.getPath();
         String cls = entity.getClass().getName().toLowerCase(Locale.ROOT);
 
-        // Mutant Monsters : les modèles Java personnalisés ne peuvent pas être transmis tels quels
-        // à Bedrock. On choisit donc le mob vanilla le plus proche pour que chaque mutant reste visible.
+        // Mutant Monsters 21.1.1 (MC 1.21.1) : identifiants confirmés dans ModEntityTypes.
+        // On garde une silhouette proche et une taille adaptée, plutôt que de laisser le fallback
+        // générique transformer les grands mutants en créatures sans rapport.
         if (key.getNamespace().equals("mutantmonsters")) {
-            if (path.contains("mutant_zombie")) return EntityType.ZOMBIE;
-            if (path.contains("mutant_skeleton")) return EntityType.SKELETON;
-            if (path.contains("mutant_creeper")) return EntityType.CREEPER;
-            if (path.contains("mutant_enderman")) return EntityType.ENDERMAN;
-            if (path.contains("mutant_snow_golem") || path.contains("mutant_snowman")) return EntityType.SNOW_GOLEM;
-            if (path.contains("spider_pig")) return EntityType.PIG;
+            return switch (path) {
+                case "mutant_zombie" -> EntityType.ZOMBIE;
+                case "mutant_skeleton" -> EntityType.SKELETON;
+                case "mutant_creeper" -> EntityType.CREEPER;
+                case "mutant_enderman", "endersoul_clone" -> EntityType.ENDERMAN;
+                case "mutant_snow_golem" -> EntityType.SNOW_GOLEM;
+                case "spider_pig" -> EntityType.SPIDER;
+                case "creeper_minion" -> EntityType.CREEPER;
+                case "skull_spirit" -> EntityType.VEX;
+                case "mutant_arrow" -> EntityType.ARROW;
+                case "throwable_block" -> EntityType.FIREBALL;
+                case "creeper_minion_egg" -> EntityType.SNOWBALL;
+                case "endersoul_fragment" -> EntityType.ENDERMAN;
+                case "body_part" -> EntityType.SKELETON;
+                default -> null;
+            };
         }
         if (isDragon(entity)) return EntityType.ENDER_DRAGON;
         if (path.contains("hippogryph") || path.contains("amphithere") || path.contains("stymphalian")) return EntityType.PHANTOM;
