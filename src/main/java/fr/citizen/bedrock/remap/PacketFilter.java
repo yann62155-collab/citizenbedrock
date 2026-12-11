@@ -312,9 +312,16 @@ public final class PacketFilter {
 
         // --- Recettes, tags et statistiques moddés
         if (packet instanceof ClientboundUpdateRecipesPacket recipes) {
+            // Les recettes moddees ne sont pas exécutables côté Bedrock. Certaines recettes
+            // utilisent un serializer vanilla tout en contenant des objets moddes : elles
+            // gonflent fortement le paquet et ne sont de toute façon pas utilisables sur console.
+            // On conserve uniquement les recettes vanilla dont ingrédients ET résultat sont vanilla.
+            if (!(listener instanceof ServerGamePacketListenerImpl game)) {
+                return packet;
+            }
             List<RecipeHolder<?>> kept = new ArrayList<>();
             for (RecipeHolder<?> holder : recipes.getRecipes()) {
-                if (RemapTables.isVanilla(BuiltInRegistries.RECIPE_SERIALIZER.getKey(holder.value().getSerializer()))) {
+                if (isBedrockCompatibleRecipe(holder, game.player.registryAccess())) {
                     kept.add(holder);
                 }
             }
@@ -331,6 +338,29 @@ public final class PacketFilter {
             return kept.size() == stats.stats().size() ? packet : new ClientboundAwardStatsPacket(kept);
         }
         return packet;
+    }
+
+    /**
+     * Une recette est envoyée à Bedrock uniquement si son serializer, ses ingrédients
+     * et son résultat utilisent des objets vanilla. Le serveur Java conserve toutes ses recettes.
+     */
+    private static boolean isBedrockCompatibleRecipe(RecipeHolder<?> holder, net.minecraft.core.RegistryAccess registries) {
+        if (!RemapTables.isVanilla(BuiltInRegistries.RECIPE_SERIALIZER.getKey(holder.value().getSerializer()))) {
+            return false;
+        }
+        for (net.minecraft.world.item.crafting.Ingredient ingredient : holder.value().getIngredients()) {
+            net.minecraft.world.item.ItemStack[] options = ingredient.getItems();
+            if (options.length == 0) {
+                return false;
+            }
+            for (net.minecraft.world.item.ItemStack option : options) {
+                if (!RemapTables.isVanilla(BuiltInRegistries.ITEM.getKey(option.getItem()))) {
+                    return false;
+                }
+            }
+        }
+        net.minecraft.world.item.ItemStack result = holder.value().getResultItem(registries);
+        return result.isEmpty() || RemapTables.isVanilla(BuiltInRegistries.ITEM.getKey(result.getItem()));
     }
 
     /** Remplace l'apparition d'une créature moddée par une créature vanilla ou un personnage. */
