@@ -72,7 +72,7 @@ public final class BedrockCommand {
                     source.sendSuccess(() -> Component.literal("§6[Citizen Bedrock] §aRapport prêt ! §eDossier (FTP) : §f" + folder + "/"
                             + file.replace(".zip", "") + "/ §eet archive §f" + file), false);
                     if (fr.citizen.bedrock.web.WebServer.running()) {
-                        source.sendSuccess(() -> Component.literal("§e➜ §n§bClique ici pour télécharger le rapport (.zip)§r §7— envoie-le à Claude")
+                        source.sendSuccess(() -> Component.literal("§e➜ §n§bClique ici pour télécharger le rapport (.zip)§r §7— envoie-le à l'architecte")
                                 .withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent(
                                                 net.minecraft.network.chat.ClickEvent.Action.OPEN_URL, url))
                                         .withHoverEvent(new net.minecraft.network.chat.HoverEvent(

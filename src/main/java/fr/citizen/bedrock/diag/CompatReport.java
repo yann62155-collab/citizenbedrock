@@ -40,7 +40,7 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * /citizenbedrock rapport : liste tout ce qui n'est pas encore (ou mal) adapté aux consoles, mod par mod,
- * et le range dans un dossier + une archive .zip à envoyer à Claude.
+ * et le range dans un dossier + une archive .zip à envoyer à l'architecte.
  */
 public final class CompatReport {
     public static final Pattern NAME = Pattern.compile("rapport-[0-9_-]+-[a-z0-9]{10}\\.zip");
@@ -240,7 +240,7 @@ public final class CompatReport {
         StringBuilder summary = new StringBuilder();
         summary.append("RAPPORT DE COMPATIBILITÉ CONSOLE — Citizen Bedrock\n");
         summary.append("Généré le ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))).append("\n\n");
-        summary.append("Envoie l'archive ").append(name).append(".zip à Claude : elle contient tout ce qu'il faut pour adapter les mods.\n");
+        summary.append("Envoie l'archive ").append(name).append(".zip à l'architecte : elle contient tout ce qu'il faut pour adapter les mods.\n");
         summary.append("Ce rapport ne contient aucune clé ni mot de passe.\n\n");
         summary.append("Pour une analyse complète : lance ce rapport APRÈS qu'un joueur console a joué un moment\n");
         summary.append("(créatures croisées, menus ouverts, objets en main), idéalement pendant qu'il est connecté.\n\n");
