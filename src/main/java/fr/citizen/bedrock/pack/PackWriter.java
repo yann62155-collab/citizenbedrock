@@ -15,6 +15,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,9 +41,13 @@ public final class PackWriter {
     }
 
     /** Apparence d'un bloc plein moddé. */
-    public record BlockLook(ModelResolver.CubeFaces faces, int rotX, int rotY, int light, float hardness) {
+    public record BlockLook(ModelResolver.CubeFaces faces, ModelResolver.Shape shape, int rotX, int rotY, int light, float hardness) {
+        public BlockLook(ModelResolver.CubeFaces faces, int rotX, int rotY, int light, float hardness) {
+            this(faces, null, rotX, rotY, light, hardness);
+        }
+
         public String key() {
-            return faces.key() + rotX + "," + rotY + "," + light + "," + Math.round(hardness * 10);
+            return (shape != null ? shape.key() : faces.key()) + rotX + "," + rotY + "," + light + "," + Math.round(hardness * 10);
         }
     }
 
@@ -229,7 +234,187 @@ public final class PackWriter {
         files.put("attachables/citizen/" + key + ".json", GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
     }
 
+    private final Map<String, String> geometries = new HashMap<>();
+
+    /** Bloc 3D (meuble, déco, plante...) : modèle Java converti en géométrie Bedrock. */
+    private JsonObject shapeComponents(BlockLook look) {
+        ModelResolver.Shape shape = look.shape();
+        Map<String, String> instanceByTexture = new LinkedHashMap<>();
+        JsonObject materials = new JsonObject();
+        String method = "alpha_test";
+        boolean blend = false;
+        for (ModelResolver.ShapeElement el : shape.elements()) {
+            for (ModelResolver.ShapeFace f : el.faces().values()) {
+                String tkey = f.texture() + (f.tinted() ? "#t" : "");
+                if (instanceByTexture.containsKey(tkey)) continue;
+                String terrain = terrainTexture(f.texture(), f.tinted());
+                if (terrain == null) continue;
+                if ("blend".equals(renderMethods.get(terrain))) blend = true;
+                instanceByTexture.put(tkey, terrain);
+            }
+        }
+        if (instanceByTexture.isEmpty()) return null;
+        if (blend) method = "blend";
+        int i = 0;
+        Map<String, String> names = new HashMap<>();
+        for (Map.Entry<String, String> e : instanceByTexture.entrySet()) {
+            String name = i == 0 ? "*" : "m" + i;
+            names.put(e.getKey(), name);
+            JsonObject m = material(e.getValue(), method);
+            m.addProperty("ambient_occlusion", false);
+            materials.add(name, m);
+            i++;
+        }
+        String geoKey = shape.key();
+        String geometryId = geometries.get(geoKey);
+        if (geometryId == null) {
+            geometryId = "geometry.citizen.b" + geometries.size();
+            geometries.put(geoKey, geometryId);
+            files.put("models/blocks/citizen/b" + (geometries.size() - 1) + ".geo.json",
+                    GSON.toJson(geometry(geometryId, shape, names)).getBytes(StandardCharsets.UTF_8));
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("geometry", geometryId);
+        o.add("material_instances", materials);
+        double[] b = shape.bounds();
+        JsonObject box = new JsonObject();
+        // Bedrock : x inversé par rapport à Java, origine au centre du bloc
+        double sx = Math.max(1, b[3] - b[0]), sy = Math.max(1, b[4] - b[1]), sz = Math.max(1, b[5] - b[2]);
+        JsonArray origin = new JsonArray();
+        origin.add(round(Math.max(-8, 8 - b[3] - (b[3] - b[0] < 1 ? 0.5 : 0))));
+        origin.add(round(b[1]));
+        origin.add(round(Math.max(-8, b[2] - 8)));
+        box.add("origin", origin);
+        JsonArray size = new JsonArray();
+        size.add(round(Math.min(16, sx)));
+        size.add(round(Math.min(16 - b[1], sy)));
+        size.add(round(Math.min(16, sz)));
+        box.add("size", size);
+        o.add("collision_box", box);
+        o.add("selection_box", box.deepCopy());
+        if (look.light() > 0) o.addProperty("light_emission", Math.min(15, look.light()));
+        o.addProperty("light_dampening", 0);
+        if (look.rotX() != 0 || look.rotY() != 0) {
+            JsonObject transformation = new JsonObject();
+            transformation.add("rotation", array((360 - look.rotX()) % 360, (360 - look.rotY()) % 360, 0));
+            o.add("transformation", transformation);
+        }
+        return o;
+    }
+
+    private static double round(double v) {
+        return Math.round(v * 1000) / 1000.0;
+    }
+
+    /** Géométrie Bedrock (format 1.12) d'une forme Java : même conversion que les outils Java -> Bedrock de Geyser. */
+    private static JsonObject geometry(String id, ModelResolver.Shape shape, Map<String, String> names) {
+        JsonObject root = new JsonObject();
+        root.addProperty("format_version", "1.12.0");
+        JsonArray list = new JsonArray();
+        JsonObject geo = new JsonObject();
+        JsonObject desc = new JsonObject();
+        desc.addProperty("identifier", id);
+        desc.addProperty("texture_width", 16);
+        desc.addProperty("texture_height", 16);
+        desc.addProperty("visible_bounds_width", 2);
+        desc.addProperty("visible_bounds_height", 2.5);
+        JsonArray vo = new JsonArray();
+        vo.add(0);
+        vo.add(0.75);
+        vo.add(0);
+        desc.add("visible_bounds_offset", vo);
+        geo.add("description", desc);
+        JsonArray bones = new JsonArray();
+        JsonObject bone = new JsonObject();
+        bone.addProperty("name", "block");
+        JsonArray pivot = new JsonArray();
+        pivot.add(0);
+        pivot.add(0);
+        pivot.add(0);
+        bone.add("pivot", pivot);
+        JsonArray cubes = new JsonArray();
+        for (ModelResolver.ShapeElement el : shape.elements()) {
+            double[] f = el.from(), t = el.to();
+            JsonObject cube = new JsonObject();
+            JsonArray origin = new JsonArray();
+            origin.add(round(8 - t[0]));
+            origin.add(round(f[1]));
+            origin.add(round(f[2] - 8));
+            cube.add("origin", origin);
+            JsonArray size = new JsonArray();
+            size.add(round(t[0] - f[0]));
+            size.add(round(t[1] - f[1]));
+            size.add(round(t[2] - f[2]));
+            cube.add("size", size);
+            if (el.rotAxis() != null) {
+                double[] o = el.rotOrigin();
+                JsonArray p = new JsonArray();
+                p.add(round(8 - o[0]));
+                p.add(round(o[1]));
+                p.add(round(o[2] - 8));
+                cube.add("pivot", p);
+                JsonArray r = new JsonArray();
+                double a = el.rotAngle();
+                r.add(el.rotAxis().equals("x") ? -a : 0);
+                r.add(el.rotAxis().equals("y") ? -a : 0);
+                r.add(el.rotAxis().equals("z") ? a : 0);
+                cube.add("rotation", r);
+            }
+            JsonObject uv = new JsonObject();
+            for (Map.Entry<String, ModelResolver.ShapeFace> fe : el.faces().entrySet()) {
+                ModelResolver.ShapeFace face = fe.getValue();
+                String name = names.get(face.texture() + (face.tinted() ? "#t" : ""));
+                if (name == null) continue;
+                double[] u = face.uv() != null ? face.uv() : autoUv(fe.getKey(), f, t);
+                JsonObject fo = new JsonObject();
+                JsonArray a = new JsonArray();
+                JsonArray s = new JsonArray();
+                if (fe.getKey().equals("up")) {
+                    a.add(round(u[2]));
+                    a.add(round(u[3]));
+                    s.add(round(u[0] - u[2]));
+                    s.add(round(u[1] - u[3]));
+                } else if (fe.getKey().equals("down")) {
+                    a.add(round(u[2]));
+                    a.add(round(u[1]));
+                    s.add(round(u[0] - u[2]));
+                    s.add(round(u[3] - u[1]));
+                } else {
+                    a.add(round(u[0]));
+                    a.add(round(u[1]));
+                    s.add(round(u[2] - u[0]));
+                    s.add(round(u[3] - u[1]));
+                }
+                fo.add("uv", a);
+                fo.add("uv_size", s);
+                fo.addProperty("material_instance", name);
+                uv.add(fe.getKey(), fo);
+            }
+            cube.add("uv", uv);
+            cubes.add(cube);
+        }
+        bone.add("cubes", cubes);
+        bones.add(bone);
+        geo.add("bones", bones);
+        list.add(geo);
+        root.add("minecraft:geometry", list);
+        return root;
+    }
+
+    /** uv Java par défaut quand le modèle n'en donne pas (projection de la face sur la texture). */
+    private static double[] autoUv(String face, double[] f, double[] t) {
+        return switch (face) {
+            case "north" -> new double[]{16 - t[0], 16 - t[1], 16 - f[0], 16 - f[1]};
+            case "south" -> new double[]{f[0], 16 - t[1], t[0], 16 - f[1]};
+            case "east" -> new double[]{16 - t[2], 16 - t[1], 16 - f[2], 16 - f[1]};
+            case "west" -> new double[]{f[2], 16 - t[1], t[2], 16 - f[1]};
+            case "up" -> new double[]{f[0], f[2], t[0], t[2]};
+            default -> new double[]{f[0], 16 - t[2], t[0], 16 - f[2]};
+        };
+    }
+
     private JsonObject blockComponents(BlockLook look) {
+        if (look.shape() != null) return shapeComponents(look);
         JsonObject materials = new JsonObject();
         String common = null;
         boolean allSame = true;

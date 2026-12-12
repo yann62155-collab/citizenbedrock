@@ -275,6 +275,17 @@ public final class PackBuilder {
             if (s != canonical) wireSlots.add(s);
         }
 
+        // 1b) blocs de champignon géant : 63 états de plus chacun (pleins, avec collision). Les vrais gardent un seul état.
+        List<BlockState> mushroomSlots = new ArrayList<>();
+        for (Block mushroom : List.of(Blocks.BROWN_MUSHROOM_BLOCK, Blocks.RED_MUSHROOM_BLOCK, Blocks.MUSHROOM_STEM)) {
+            BlockState canonical = mushroom.defaultBlockState();
+            int canonicalId = Block.BLOCK_STATE_REGISTRY.getId(canonical);
+            for (BlockState s : mushroom.getStateDefinition().getPossibleStates()) {
+                overrides.put(Block.BLOCK_STATE_REGISTRY.getId(s), canonicalId);
+                if (s != canonical) mushroomSlots.add(s);
+            }
+        }
+
         // 2) apparences des blocs moddés (états identiques à l'écran = même emplacement)
         Map<String, List<BlockState>> byLook = new LinkedHashMap<>();
         Map<String, PackWriter.BlockLook> looks = new HashMap<>();
@@ -282,9 +293,10 @@ public final class PackBuilder {
         for (Block b : BuiltInRegistries.BLOCK) {
             if (!RemapTables.isVanilla(BuiltInRegistries.BLOCK.getKey(b))) blocks.add(b);
         }
-        // les mods Citizen d'abord, au cas où les emplacements manqueraient
-        blocks.sort(Comparator.comparing((Block b) -> !BuiltInRegistries.BLOCK.getKey(b).getNamespace().startsWith("citizen"))
+        // priorité si les emplacements manquent : mods Citizen, déco de Noël, meubles, Create, nature, le reste
+        blocks.sort(Comparator.comparingInt((Block b) -> priority(BuiltInRegistries.BLOCK.getKey(b).getNamespace()))
                 .thenComparing(b -> BuiltInRegistries.BLOCK.getKey(b).toString()));
+        Map<String, Boolean> solidLook = new HashMap<>();
         for (Block block : blocks) {
             String id = BuiltInRegistries.BLOCK.getKey(block).toString();
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
@@ -292,10 +304,25 @@ public final class PackBuilder {
                     ModelResolver.Variant v = models.variant(id, properties(state));
                     if (v == null) continue;
                     ModelResolver.CubeFaces faces = models.cube(v.model());
-                    if (faces == null) continue;
                     float hardness = state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-                    PackWriter.BlockLook look = new PackWriter.BlockLook(faces, v.x(), v.y(), state.getLightEmission(), hardness);
+                    PackWriter.BlockLook look;
+                    boolean solid;
+                    if (faces != null) {
+                        look = new PackWriter.BlockLook(faces, v.x(), v.y(), state.getLightEmission(), hardness);
+                        solid = true;
+                    } else {
+                        // meubles, déco, plantes : modèle 3D, sauf les blocs dont l'équivalent vanilla a déjà la bonne forme
+                        // et le bon comportement (escaliers, dalles, portes, barrières...)
+                        if (keepsVanillaShape(block)) continue;
+                        ModelResolver.Shape shape = models.shape(v.model());
+                        if (shape == null) continue;
+                        look = new PackWriter.BlockLook(null, shape, v.x(), v.y(), state.getLightEmission(), hardness);
+                        double[] b = shape.bounds();
+                        solid = !state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()
+                                && b[4] - b[1] >= 10 && b[3] - b[0] >= 8 && b[5] - b[2] >= 8;
+                    }
                     looks.putIfAbsent(look.key(), look);
+                    solidLook.putIfAbsent(look.key(), solid);
                     byLook.computeIfAbsent(look.key(), k -> new ArrayList<>()).add(state);
                 } catch (RuntimeException ignored) {
                 }
@@ -328,14 +355,18 @@ public final class PackBuilder {
             }
         }
 
-        // 3) attribution : blocs à casse instantanée sur les fils de redstone, les autres d'abord sur les blocs musicaux
+        // 3) attribution : blocs pleins / gros meubles sur les blocs musicaux puis champignons (collision),
+        //    petits objets, plantes et blocs à casse instantanée sur les fils de redstone (traversables)
+        List<BlockState> solidSlots = new ArrayList<>(noteSlots);
+        solidSlots.addAll(mushroomSlots);
         int note = 0, wire = 0, missing = 0;
         for (Map.Entry<String, List<BlockState>> e : byLook.entrySet()) {
             PackWriter.BlockLook look = looks.get(e.getKey());
+            boolean solid = solidLook.getOrDefault(e.getKey(), true) && look.hardness() > 0;
             BlockState slot;
-            if (look.hardness() > 0 && note < noteSlots.size()) slot = noteSlots.get(note++);
+            if (solid && note < solidSlots.size()) slot = solidSlots.get(note++);
             else if (wire < wireSlots.size()) slot = wireSlots.get(wire++);
-            else if (note < noteSlots.size()) slot = noteSlots.get(note++);
+            else if (note < solidSlots.size()) slot = solidSlots.get(note++);
             else {
                 missing++;
                 continue;
@@ -348,6 +379,30 @@ public final class PackBuilder {
             CitizenBedrock.LOGGER.warn("[Citizen Bedrock] {} apparences de blocs sans emplacement console (affichage simplifié).", missing);
         }
         return overrides;
+    }
+
+    private static int priority(String namespace) {
+        if (namespace.startsWith("citizen") || namespace.equals("hiboupostal")) return 0;
+        if (namespace.contains("christmas") || namespace.contains("holiday") || namespace.contains("seasonal")) return 1;
+        if (namespace.contains("furniture") || namespace.startsWith("mcw")) return 2;
+        if (namespace.startsWith("create")) return 3;
+        if (namespace.equals("regions_unexplored")) return 4;
+        return 5;
+    }
+
+    /** Blocs dont l'équivalent vanilla choisi par le pont a déjà la bonne forme et la bonne collision. */
+    private static boolean keepsVanillaShape(Block block) {
+        return block instanceof net.minecraft.world.level.block.StairBlock || block instanceof net.minecraft.world.level.block.SlabBlock
+                || block instanceof net.minecraft.world.level.block.FenceBlock || block instanceof net.minecraft.world.level.block.FenceGateBlock
+                || block instanceof net.minecraft.world.level.block.WallBlock || block instanceof net.minecraft.world.level.block.DoorBlock
+                || block instanceof net.minecraft.world.level.block.TrapDoorBlock || block instanceof net.minecraft.world.level.block.IronBarsBlock
+                || block instanceof net.minecraft.world.level.block.ButtonBlock || block instanceof net.minecraft.world.level.block.BasePressurePlateBlock
+                || block instanceof net.minecraft.world.level.block.LadderBlock || block instanceof net.minecraft.world.level.block.LiquidBlock
+                || block instanceof net.minecraft.world.level.block.BedBlock || block instanceof net.minecraft.world.level.block.SignBlock
+                || block instanceof net.minecraft.world.level.block.CropBlock || block instanceof net.minecraft.world.level.block.ScaffoldingBlock
+                || block instanceof net.minecraft.world.level.block.ChestBlock || block instanceof net.minecraft.world.level.block.ShulkerBoxBlock
+                || block instanceof net.minecraft.world.level.block.RailBlock || block instanceof net.minecraft.world.level.block.BaseRailBlock
+                || block instanceof net.minecraft.world.level.block.LeverBlock || block instanceof net.minecraft.world.level.block.TorchBlock;
     }
 
     /** Propriétés d'un état (nom -> valeur) comme dans les fichiers blockstates. */

@@ -42,6 +42,8 @@ public final class EntitySubstitutes {
             if (key.toString().equals("citizenguilds:dungeon_gate_visual") && fr.citizen.bedrock.pack.PackBuilder.hasGateModel()) {
                 return EntityType.WITHER_SKULL;
             }
+            EntityType<?> vehicle = vehicleType(entity, key);
+            if (vehicle != null) return vehicle;
             EntityType<?> projectile = projectileType(entity);
             if (projectile != null) return projectile;
             return carcassType(entity);
@@ -154,6 +156,24 @@ public final class EntitySubstitutes {
             if (n.startsWith("entitydragon") || n.endsWith("dragonbase")) return true;
         }
         return false;
+    }
+
+    /**
+     * Véhicules moddés (avions et dirigeables d'Immersive Aircraft, chariots...) : montrés comme un wagonnet.
+     * Jamais comme un bateau : la console piloterait le bateau elle-même et se battrait avec le serveur.
+     * Flotteurs de pêche moddés (Tide) : une boule de neige qui flotte au même endroit.
+     */
+    @Nullable
+    private static EntityType<?> vehicleType(Entity entity, ResourceLocation key) {
+        String name = (key.getPath() + " " + entity.getClass().getName()).toLowerCase(Locale.ROOT);
+        if (name.contains("bobber") || name.contains("fishing_hook") || name.contains("fishinghook")) return EntityType.SNOWBALL;
+        if (entity instanceof net.minecraft.world.entity.vehicle.VehicleEntity || key.getNamespace().equals("immersive_aircraft")
+                || name.contains("airship") || name.contains("aircraft") || name.contains("biplane") || name.contains("gyrodyne")
+                || name.contains("quadrocopter") || name.contains("vehicle") || name.contains("cart") || name.contains("wagon")) {
+            if (name.contains("seat") || name.contains("part")) return null; // sièges et morceaux invisibles : normal
+            return EntityType.MINECART;
+        }
+        return null;
     }
 
     /** Tirs moddés (souffles de dragon, sorts...) montrés comme un tir vanilla pour qu'on les voie arriver. */

@@ -48,6 +48,7 @@ public final class SelfTest {
     public static final boolean ENABLED = Boolean.getBoolean("citizenbedrock.selftest");
 
     private static DeferredBlock<Block> testBlock;
+    private static DeferredBlock<Block> testTable;
     private static DeferredItem<Item> testItem;
     private static net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.ChestMenu>> testMenu;
     private static net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<net.minecraft.world.entity.monster.Zombie>> testNpc;
@@ -75,6 +76,8 @@ public final class SelfTest {
         DeferredRegister.Items items = DeferredRegister.createItems(CitizenBedrock.MODID);
         testBlock = blocks.registerSimpleBlock("test_block", BlockBehaviour.Properties.of().strength(1.0f));
         items.registerSimpleBlockItem(testBlock);
+        testTable = blocks.registerSimpleBlock("test_table", BlockBehaviour.Properties.of().strength(1.0f).noOcclusion());
+        items.registerSimpleBlockItem(testTable);
         testItem = items.registerSimpleItem("test_sword_like_item");
         DeferredRegister<net.minecraft.world.entity.EntityType<?>> entities = DeferredRegister.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, CitizenBedrock.MODID);
         testNpc = entities.register("test_npc", () -> net.minecraft.world.entity.EntityType.Builder
@@ -341,6 +344,22 @@ public final class SelfTest {
         String pack = fr.citizen.bedrock.pack.PackBuilder.summary();
         check(!pack.startsWith("erreur") && !pack.startsWith("pas encore"), "pack de textures console : " + pack);
         check(fr.citizen.bedrock.pack.PackBuilder.cmd(testItem.get()) > 0, "objet moddé avec sa vraie icône console");
+        {
+            BlockState shown = RemapTables.vanillaState(testTable.get().defaultBlockState());
+            check(shown.getBlock() == Blocks.NOTE_BLOCK || shown.getBlock() == Blocks.BROWN_MUSHROOM_BLOCK || shown.getBlock() == Blocks.REDSTONE_WIRE,
+                    "meuble 3D envoyé sur un emplacement console (" + shown + ")");
+            java.nio.file.Path pack = BridgeManager.root().resolve("runtime/plugins/Geyser/packs/CitizenTextures.mcpack");
+            boolean geo = false;
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(pack.toFile())) {
+                var entry = zip.getEntry("models/blocks/citizen/b0.geo.json");
+                if (entry != null) {
+                    String json = new String(zip.getInputStream(entry).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                    CitizenBedrock.LOGGER.info("[Citizen Bedrock] [test] Géométrie :\n{}", json);
+                    geo = json.contains("geometry.citizen.b0") && json.contains("\"cubes\"") && json.contains("material_instance");
+                }
+            }
+            check(geo, "modèle 3D du meuble converti pour la console");
+        }
         check(RemapTables.vanillaState(testBlock.get().defaultBlockState()).getBlock() == Blocks.NOTE_BLOCK,
                 "bloc moddé envoyé sur un emplacement texturé (" + RemapTables.vanillaState(testBlock.get().defaultBlockState()) + ")");
         check(java.nio.file.Files.exists(BridgeManager.root().resolve("runtime/plugins/Geyser/packs/CitizenTextures.mcpack")), "pack écrit pour Geyser");
