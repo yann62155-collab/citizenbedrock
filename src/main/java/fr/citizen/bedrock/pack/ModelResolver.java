@@ -178,6 +178,142 @@ public final class ModelResolver {
         return new CubeFaces(out, tinted);
     }
 
+    // ------------------------------------------------------------------ formes 3D
+
+    /** Face d'un élément : texture (ns:chemin), uv Java (0..16, null = automatique), teinte. */
+    public record ShapeFace(String texture, double[] uv, boolean tinted) {
+    }
+
+    /** Élément (pavé) d'un modèle Java, en pixels 0..16. rotAxis = null si pas de rotation. */
+    public record ShapeElement(double[] from, double[] to, String rotAxis, double rotAngle, double[] rotOrigin, Map<String, ShapeFace> faces) {
+    }
+
+    /** Modèle 3D non cubique (meubles, déco, plantes...). */
+    public record Shape(List<ShapeElement> elements) {
+        public String key() {
+            StringBuilder sb = new StringBuilder("S");
+            for (ShapeElement e : elements) {
+                sb.append(java.util.Arrays.toString(e.from())).append(java.util.Arrays.toString(e.to()))
+                        .append(e.rotAxis()).append(e.rotAngle()).append(java.util.Arrays.toString(e.rotOrigin()));
+                for (Map.Entry<String, ShapeFace> f : new java.util.TreeMap<>(e.faces()).entrySet()) {
+                    sb.append(f.getKey()).append('=').append(f.getValue().texture()).append(java.util.Arrays.toString(f.getValue().uv()))
+                            .append(f.getValue().tinted() ? "t" : "");
+                }
+                sb.append(';');
+            }
+            return Integer.toHexString(sb.toString().hashCode()) + Integer.toHexString(sb.length());
+        }
+
+        public double[] bounds() {
+            double[] b = {16, 16, 16, 0, 0, 0};
+            for (ShapeElement e : elements) {
+                for (int i = 0; i < 3; i++) {
+                    b[i] = Math.min(b[i], Math.min(e.from()[i], e.to()[i]));
+                    b[i + 3] = Math.max(b[i + 3], Math.max(e.from()[i], e.to()[i]));
+                }
+            }
+            for (int i = 0; i < 6; i++) b[i] = Math.max(0, Math.min(16, b[i]));
+            return b;
+        }
+    }
+
+    /** Gabarits vanilla non cubiques (absents des fichiers des mods). */
+    private static JsonArray builtinElements(String model) {
+        String json = switch (model) {
+            case "minecraft:block/cross", "minecraft:block/tinted_cross" -> {
+                String tint = model.endsWith("tinted_cross") ? ",\"tintindex\":0" : "";
+                yield "[{\"from\":[0.8,0,8],\"to\":[15.2,16,8],\"rotation\":{\"origin\":[8,8,8],\"axis\":\"y\",\"angle\":45},"
+                        + "\"faces\":{\"north\":{\"uv\":[0,0,16,16],\"texture\":\"#cross\"" + tint + "},\"south\":{\"uv\":[0,0,16,16],\"texture\":\"#cross\"" + tint + "}}},"
+                        + "{\"from\":[8,0,0.8],\"to\":[8,16,15.2],\"rotation\":{\"origin\":[8,8,8],\"axis\":\"y\",\"angle\":45},"
+                        + "\"faces\":{\"west\":{\"uv\":[0,0,16,16],\"texture\":\"#cross\"" + tint + "},\"east\":{\"uv\":[0,0,16,16],\"texture\":\"#cross\"" + tint + "}}}]";
+            }
+            case "minecraft:block/carpet" -> "[{\"from\":[0,0,0],\"to\":[16,1,16],\"faces\":{\"down\":{\"texture\":\"#wool\"},"
+                    + "\"up\":{\"texture\":\"#wool\"},\"north\":{\"texture\":\"#wool\"},\"south\":{\"texture\":\"#wool\"},"
+                    + "\"west\":{\"texture\":\"#wool\"},\"east\":{\"texture\":\"#wool\"}}}]";
+            default -> null;
+        };
+        return json == null ? null : com.google.gson.JsonParser.parseString(json).getAsJsonArray();
+    }
+
+    /** Forme 3D d'un modèle à éléments (null si inutilisable sur console). */
+    public Shape shape(String modelId) {
+        Map<String, String> textures = new HashMap<>();
+        String current = norm(modelId);
+        JsonArray elements = null;
+        for (int depth = 0; depth < 25 && current != null; depth++) {
+            if (CUBE_TEMPLATES.containsKey(current)) return null;
+            JsonArray builtin = builtinElements(current);
+            if (builtin != null) {
+                elements = builtin;
+                break;
+            }
+            JsonObject m = model(current);
+            if (m == null) return null;
+            if (m.has("textures") && m.get("textures").isJsonObject()) {
+                for (Map.Entry<String, JsonElement> e : m.getAsJsonObject("textures").entrySet()) {
+                    if (e.getValue().isJsonPrimitive()) textures.putIfAbsent(e.getKey(), e.getValue().getAsString());
+                }
+            }
+            if (m.has("elements") && m.get("elements").isJsonArray()) {
+                elements = m.getAsJsonArray("elements");
+                break;
+            }
+            current = m.has("parent") ? norm(m.get("parent").getAsString()) : null;
+        }
+        if (elements == null || elements.isEmpty() || elements.size() > 48) return null;
+        List<ShapeElement> out = new ArrayList<>();
+        for (JsonElement je : elements) {
+            if (!je.isJsonObject()) return null;
+            JsonObject el = je.getAsJsonObject();
+            double[] from = vec(el, "from");
+            double[] to = vec(el, "to");
+            if (from == null || to == null) return null;
+            for (int i = 0; i < 3; i++) {
+                // la console refuse les formes qui sortent d'une boîte de 30 pixels
+                if (from[i] < -7 || to[i] > 23 || to[i] < -7 || from[i] > 23) return null;
+            }
+            String axis = null;
+            double angle = 0;
+            double[] origin = {8, 8, 8};
+            if (el.has("rotation") && el.get("rotation").isJsonObject()) {
+                JsonObject r = el.getAsJsonObject("rotation");
+                angle = r.has("angle") ? r.get("angle").getAsDouble() : 0;
+                axis = angle == 0 ? null : r.has("axis") ? r.get("axis").getAsString() : null;
+                double[] o = vec(r, "origin");
+                if (o != null) origin = o;
+            }
+            Map<String, ShapeFace> faces = new LinkedHashMap<>();
+            if (el.has("faces") && el.get("faces").isJsonObject()) {
+                for (Map.Entry<String, JsonElement> fe : el.getAsJsonObject("faces").entrySet()) {
+                    if (!FACES.contains(fe.getKey()) || !fe.getValue().isJsonObject()) continue;
+                    JsonObject f = fe.getValue().getAsJsonObject();
+                    if (!f.has("texture")) continue;
+                    String tex = resolve(f.get("texture").getAsString(), textures);
+                    if (tex == null || !textureExists(tex)) continue;
+                    double[] uv = null;
+                    if (f.has("uv") && f.get("uv").isJsonArray() && f.getAsJsonArray("uv").size() == 4) {
+                        JsonArray a = f.getAsJsonArray("uv");
+                        uv = new double[]{a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble(), a.get(3).getAsDouble()};
+                    }
+                    faces.put(fe.getKey(), new ShapeFace(tex, uv, f.has("tintindex")));
+                }
+            }
+            if (!faces.isEmpty()) out.add(new ShapeElement(from, to, axis, angle, origin, faces));
+        }
+        return out.isEmpty() ? null : new Shape(out);
+    }
+
+    private static double[] vec(JsonObject o, String key) {
+        if (!o.has(key) || !o.get(key).isJsonArray()) return null;
+        JsonArray a = o.getAsJsonArray(key);
+        if (a.size() != 3) return null;
+        try {
+            return new double[]{a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()};
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** « #var » -> « ns:chemin » en suivant les variables. */
     public static String resolve(String ref, Map<String, String> textures) {
         String r = ref;

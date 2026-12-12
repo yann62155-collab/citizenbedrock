@@ -77,6 +77,7 @@ public final class CitizenBedrock {
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
         BedrockCommand.register(event.getDispatcher());
+        fr.citizen.bedrock.forms.CuriosBridge.register(event.getDispatcher());
     }
 
     private void onLogin(PlayerEvent.PlayerLoggedInEvent event) {

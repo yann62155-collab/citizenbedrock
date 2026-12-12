@@ -1,0 +1,7 @@
+{
+  "textures": {"wood": "citizenbedrock:block/test_block", "particle": "citizenbedrock:block/test_block"},
+  "elements": [
+    {"from": [0, 13, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#wood"}, "down": {"texture": "#wood"}, "north": {"uv": [0, 0, 16, 3], "texture": "#wood"}, "south": {"texture": "#wood"}, "east": {"texture": "#wood"}, "west": {"texture": "#wood"}}},
+    {"from": [7, 0, 7], "to": [9, 13, 9], "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 22.5}, "faces": {"north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "east": {"texture": "#wood"}, "west": {"texture": "#wood"}}}
+  ]
+}

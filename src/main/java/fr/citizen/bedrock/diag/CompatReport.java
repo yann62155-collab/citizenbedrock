@@ -137,7 +137,7 @@ public final class CompatReport {
         write(dir, "objets-sans-icone.txt", items.toString());
 
         // --- Blocs
-        StringBuilder blocks = new StringBuilder("# Blocs moddés SANS texture sur console (remplacés par un bloc vanilla qui ressemble)\n");
+        StringBuilder blocks = new StringBuilder("# Blocs moddés sans apparence propre sur console (remplacés par un bloc vanilla qui ressemble : escaliers, dalles, portes... gardent ainsi leur forme)\n");
         Map<String, List<String>> blocksByMod = new TreeMap<>();
         for (Block block : BuiltInRegistries.BLOCK) {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
@@ -151,7 +151,8 @@ public final class CompatReport {
                 shown = null;
             }
             Block b = shown == null ? null : shown.getBlock();
-            boolean textured = b == Blocks.NOTE_BLOCK || b == Blocks.REDSTONE_WIRE;
+            boolean textured = b == Blocks.NOTE_BLOCK || b == Blocks.REDSTONE_WIRE || b == Blocks.BROWN_MUSHROOM_BLOCK
+                    || b == Blocks.RED_MUSHROOM_BLOCK || b == Blocks.MUSHROOM_STEM;
             if (!textured) {
                 st.blocksNoTexture++;
                 blocksByMod.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>())
