@@ -348,9 +348,9 @@ public final class SelfTest {
             BlockState shown = RemapTables.vanillaState(testTable.get().defaultBlockState());
             check(shown.getBlock() == Blocks.NOTE_BLOCK || shown.getBlock() == Blocks.BROWN_MUSHROOM_BLOCK || shown.getBlock() == Blocks.REDSTONE_WIRE,
                     "meuble 3D envoyé sur un emplacement console (" + shown + ")");
-            java.nio.file.Path pack = BridgeManager.root().resolve("runtime/plugins/Geyser/packs/CitizenTextures.mcpack");
+            java.nio.file.Path packZip = BridgeManager.root().resolve("runtime/plugins/Geyser/packs/CitizenTextures.mcpack");
             boolean geo = false;
-            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(pack.toFile())) {
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(packZip.toFile())) {
                 var entry = zip.getEntry("models/blocks/citizen/b0.geo.json");
                 if (entry != null) {
                     String json = new String(zip.getInputStream(entry).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
