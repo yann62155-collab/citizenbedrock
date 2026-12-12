@@ -50,6 +50,7 @@ public final class SelfTest {
     private static DeferredBlock<Block> testBlock;
     private static DeferredBlock<Block> testTable;
     private static DeferredItem<Item> testItem;
+    private static DeferredItem<Item> testBook;
     private static net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.ChestMenu>> testMenu;
     private static net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<net.minecraft.world.entity.monster.Zombie>> testNpc;
 
@@ -79,6 +80,7 @@ public final class SelfTest {
         testTable = blocks.registerSimpleBlock("test_table", BlockBehaviour.Properties.of().strength(1.0f).noOcclusion());
         items.registerSimpleBlockItem(testTable);
         testItem = items.registerSimpleItem("test_sword_like_item");
+        testBook = items.registerSimpleItem("test_book");
         DeferredRegister<net.minecraft.world.entity.EntityType<?>> entities = DeferredRegister.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, CitizenBedrock.MODID);
         testNpc = entities.register("test_npc", () -> net.minecraft.world.entity.EntityType.Builder
                 .<net.minecraft.world.entity.monster.Zombie>of(net.minecraft.world.entity.monster.Zombie::new, net.minecraft.world.entity.MobCategory.MISC)
@@ -363,6 +365,7 @@ public final class SelfTest {
         check(RemapTables.vanillaState(testBlock.get().defaultBlockState()).getBlock() == Blocks.NOTE_BLOCK,
                 "bloc moddé envoyé sur un emplacement texturé (" + RemapTables.vanillaState(testBlock.get().defaultBlockState()) + ")");
         check(java.nio.file.Files.exists(BridgeManager.root().resolve("runtime/plugins/Geyser/packs/CitizenTextures.mcpack")), "pack écrit pour Geyser");
+        check(fr.citizen.bedrock.pack.PackBuilder.cmd(testBook.get()) > 0, "objet moddé avec une texture vanilla (livre) : icône sur console");
         try {
             Thread.sleep(3000);
         } catch (InterruptedException ignored) {
