@@ -1,0 +1,29 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "citizen:mutant_enderman",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/mutant_enderman"
+      },
+      "geometry": {
+        "default": "geometry.citizen.mutant_enderman"
+      },
+      "render_controllers": [
+        "controller.render.citizen_mutant"
+      ],
+      "animations": {
+        "move": "animation.citizen_mutant.move",
+        "attack": "animation.citizen_mutant.attack"
+      },
+      "scripts": {
+        "animate": [
+          "move"
+        ]
+      }
+    }
+  }
+}
