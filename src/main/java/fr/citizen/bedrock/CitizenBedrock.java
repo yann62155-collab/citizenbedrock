@@ -53,6 +53,8 @@ public final class CitizenBedrock {
                 fr.citizen.bedrock.forms.QuickMenu.tick(sp);
                 ConsoleMounts.tick(sp);
                 fr.citizen.bedrock.forms.PosterBridge.tick(sp);
+                BedrockSession hudSession = BedrockPlayers.get(sp.getUUID());
+                if (hudSession != null) fr.citizen.bedrock.forms.ConsoleHud.tick(sp, hudSession);
             }
         });
         NeoForge.EVENT_BUS.addListener(this::onRightClickItem);
@@ -120,6 +122,8 @@ public final class CitizenBedrock {
     }
 
     private void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        BedrockSession hudSession = BedrockPlayers.get(event.getEntity().getUUID());
+        if (hudSession != null) fr.citizen.bedrock.forms.ConsoleHud.forget(hudSession);
         BedrockPlayers.remove(event.getEntity().getUUID());
         fr.citizen.bedrock.forms.BedrockForms.forget(event.getEntity().getUUID());
         fr.citizen.bedrock.forms.QuickMenu.forget(event.getEntity().getUUID());

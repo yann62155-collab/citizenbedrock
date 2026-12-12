@@ -94,6 +94,10 @@ public final class PacketFilter {
             }
             // Menus moddés ouverts avec des données en plus (sacs à dos, machines Create, meubles...) :
             // NeoForge les envoie sur son propre canal, inconnu de la console -> on les traite comme un menu normal
+            if (fr.citizen.bedrock.forms.ConsoleHud.onPayload(session,
+                    listener instanceof ServerGamePacketListenerImpl hudGame ? hudGame.player : null, custom.payload())) {
+                return null; // refait en texte pour la console
+            }
             if (custom.payload() instanceof net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload adv) {
                 return processUnsafe(new ClientboundOpenScreenPacket(adv.windowId(), adv.menuType(), adv.name()), session, listener);
             }

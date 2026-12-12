@@ -61,6 +61,9 @@ public final class QuickMenu {
         if (mods.isLoaded("iceandfire")) entries.add(new Entry("Bestiaire\n§8dragons et créatures", "textures/items/book_normal", () -> BestiaryBridge.openFromInventory(player)));
         if (mods.isLoaded("hiboupostal")) entries.add(new Entry("Envoyer une lettre\n§8volière du hibou", "textures/items/feather", () -> CitizenModsBridge.openOwlery(player)));
         if (mods.isLoaded("citizencraft")) entries.add(new Entry("Livre des recettes\n§8(/craft)", "textures/blocks/crafting_table_front", () -> CraftBook.open(player)));
+        if (mods.isLoaded("curios") || mods.isLoaded("accessories")) entries.add(new Entry("Accessoires\n§8bagues, colliers, dos...",
+                "textures/items/gold_nugget", () -> CuriosBridge.open(player)));
+        if (mods.isLoaded("sereneseasons")) entries.add(new Entry("Saison\n§8où en est l'année", "textures/items/clock_item", () -> season(player)));
         entries.add(new Entry("Relire le chat\n§8(/historique)", "textures/items/paper", () -> run(player, "historique")));
         if (mods.isLoaded("citizenvoice")) entries.add(new Entry("Chat vocal\n§8lien pour ton téléphone", "textures/items/villagebell", () -> run(player, "voix")));
         if (WebServer.running()) entries.add(new Entry("Cinématiques\n§8regarder sur ton téléphone", "textures/items/painting", () ->
@@ -70,6 +73,18 @@ public final class QuickMenu {
         BedrockForms.Simple form = BedrockForms.simple("Menu du Royaume", "§7Astuce : accroupis-toi deux fois rapidement pour rouvrir ce menu.");
         for (Entry e : entries) form.button(e.label(), e.icon());
         form.onClick(i -> entries.get(i).action().run()).send(player);
+    }
+
+    private static void season(ServerPlayer player) {
+        try {
+            Class<?> helper = Class.forName("sereneseasons.api.season.SeasonHelper");
+            Object state = helper.getMethod("getSeasonState", net.minecraft.world.level.Level.class).invoke(null, player.level());
+            Object sub = state.getClass().getMethod("getSubSeason").invoke(state);
+            int day = (int) state.getClass().getMethod("getDay").invoke(state);
+            player.sendSystemMessage(Component.literal("§6Saison : §f" + ConsoleHud.seasonName(String.valueOf(sub)) + " §7(jour " + (day + 1) + ")"));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            player.sendSystemMessage(Component.literal("§7Saison inconnue."));
+        }
     }
 
     private static void run(ServerPlayer player, String command) {
@@ -85,7 +100,7 @@ public final class QuickMenu {
                 "§6Lettres :§r clic droit sur une lettre scellée pour la lire.",
                 "§6Colis :§r en fermant le carton, on te demande le destinataire.",
                 "§6Machines des mods :§r elles s'ouvrent comme un coffre.",
-                "§6Boutique, guilde, faction, sorts :§r dans ce menu.",
+                "§6Boutique, guilde, faction, sorts, accessoires :§r dans ce menu (ou §f/accessoires§r).",
                 "§6Statue guide :§r approche-toi, la liste des voyages s'ouvre.",
                 "§6Dragon / hippogriffe :§r regarde en haut ou en bas en avançant pour voler, saute pour décoller,"
                         + " frappe pour cracher le souffle, accroupi au sol pour descendre."))

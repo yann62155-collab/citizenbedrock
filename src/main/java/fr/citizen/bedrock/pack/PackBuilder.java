@@ -102,6 +102,9 @@ public final class PackBuilder {
                 } catch (RuntimeException ignored) {
                 }
             }
+            // en dernier : les textures et modèles de Minecraft (les mods passent avant)
+            Path vanilla = VanillaAssets.assetsRoot(root.resolve("pack"), net.minecraft.SharedConstants.getCurrentVersion().getName());
+            if (vanilla != null) roots.add(vanilla);
             AssetIndex assets = AssetIndex.of(roots);
             ModelResolver models = new ModelResolver(assets);
             Images images = new Images(assets);
