@@ -202,7 +202,7 @@ public final class CitizenExtrasBridge {
     }
 
     private static String po(long amount) {
-        return String.format(java.util.Locale.FRANCE, "%,d PO", amount).replace(' ', ' ').replace(' ', ' ');
+        return String.format(java.util.Locale.FRANCE, "%,d", amount).replace('\u202f', ' ').replace('\u00a0', ' ') + (Math.abs(amount) <= 1 ? " écu" : " écus");
     }
 
     // =====================================================================
