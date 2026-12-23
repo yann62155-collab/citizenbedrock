@@ -229,7 +229,7 @@ public final class BridgeManager {
         List<String> command = new ArrayList<>();
         command.add(java);
         command.add("-Xms64M");
-        command.add("-Xmx" + Math.max(256, cfg.memoirePontMo) + "M");
+        command.add("-Xmx" + (Math.max(256, cfg.memoirePontMo) + extraMemory) + "M");
         command.add("-Djava.awt.headless=true");
         command.add("-Dfile.encoding=UTF-8");
         command.add("-jar");
@@ -238,6 +238,9 @@ public final class BridgeManager {
         command.add("viaproxy.yml");
         return command;
     }
+
+    /** Mémoire ajoutée au pont quand il a manqué de mémoire (remise à zéro au redémarrage du serveur). */
+    private static volatile int extraMemory;
 
     private static int launch(List<String> command) throws IOException, InterruptedException {
         BedrockConfig.Values cfg = BedrockConfig.VALUES;
@@ -260,10 +263,13 @@ public final class BridgeManager {
                 cfg.portBedrock, cfg.portWebrtc);
         Process p = builder.start();
         process = p;
+        boolean outOfMemory = false;
+        int loud = 0;
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 String clean = line.replaceAll("\u001B\\[[;\\d]*m", "");
+                if (clean.contains("OutOfMemoryError") || clean.contains("Java heap space")) outOfMemory = true;
                 if (clean.contains("Done (") || clean.contains("Started Geyser")) {
                     if (state != State.PRET) {
                         state = State.PRET;
@@ -284,11 +290,23 @@ public final class BridgeManager {
                         || lower.contains("erreur") || lower.contains("\tat ")) {
                     keep(BRIDGE_PROBLEMS, stamped, 600);
                 }
-                CitizenBedrock.LOGGER.info("[Pont] {}", clean);
+                boolean problem = lower.contains("error") || lower.contains("exception") || lower.contains("failed")
+                        || lower.contains("outofmemory") || clean.startsWith("\tat ") || clean.startsWith("Caused by");
+                if (problem && loud < 120) {
+                    loud++;
+                    CitizenBedrock.LOGGER.warn("[Pont] {}", clean); // visible dans les journaux d'erreurs
+                } else {
+                    CitizenBedrock.LOGGER.info("[Pont] {}", clean);
+                }
             }
         }
         int exit = p.waitFor();
         process = null;
+        if (outOfMemory && extraMemory < 1536) {
+            extraMemory += 512;
+            CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Le pont a manqué de mémoire : relance avec {} Mo (règle « memoirePontMo » dans la config pour le garder).",
+                    Math.max(256, BedrockConfig.VALUES.memoirePontMo) + extraMemory);
+        }
         return exit;
     }
 
