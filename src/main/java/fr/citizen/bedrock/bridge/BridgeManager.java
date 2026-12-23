@@ -229,7 +229,7 @@ public final class BridgeManager {
         List<String> command = new ArrayList<>();
         command.add(java);
         command.add("-Xms64M");
-        command.add("-Xmx" + (Math.max(256, cfg.memoirePontMo) + extraMemory) + "M");
+        command.add("-Xmx" + (Math.max(1536, cfg.memoirePontMo) + extraMemory) + "M");
         command.add("-Djava.awt.headless=true");
         command.add("-Dfile.encoding=UTF-8");
         command.add("-jar");
@@ -305,7 +305,7 @@ public final class BridgeManager {
         if (outOfMemory && extraMemory < 1536) {
             extraMemory += 512;
             CitizenBedrock.LOGGER.warn("[Citizen Bedrock] Le pont a manqué de mémoire : relance avec {} Mo (règle « memoirePontMo » dans la config pour le garder).",
-                    Math.max(256, BedrockConfig.VALUES.memoirePontMo) + extraMemory);
+                    Math.max(1536, BedrockConfig.VALUES.memoirePontMo) + extraMemory);
         }
         return exit;
     }

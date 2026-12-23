@@ -38,7 +38,7 @@ public final class BedrockConfig {
          */
         public int portCinematiques = 30087;
         /** Mémoire maximale du pont, en Mo. */
-        public int memoirePontMo = 512;
+        public int memoirePontMo = 1536;
         /** Vérifier et télécharger les mises à jour de Geyser et ViaProxy à chaque démarrage. */
         public boolean miseAJourAuto = true;
         /**
