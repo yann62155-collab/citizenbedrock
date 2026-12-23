@@ -303,6 +303,30 @@ public final class PackBuilder {
         }
         reuse(Blocks.FIRE, overrides, extraPassable, st -> st.setValue(net.minecraft.world.level.block.FireBlock.AGE, 0));
         reuse(Blocks.TARGET, overrides, extraSolid, st -> st.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER, 0));
+        // âge, puissance ou armement invisibles à l'œil
+        reuse(Blocks.CACTUS, overrides, extraSolid, st -> st.setValue(BlockStateProperties.AGE_15, 0));
+        reuse(Blocks.FARMLAND, overrides, extraSolid, st -> st.setValue(BlockStateProperties.MOISTURE, st.getValue(BlockStateProperties.MOISTURE) > 0 ? 7 : 0));
+        reuse(Blocks.SUGAR_CANE, overrides, extraPassable, st -> st.setValue(BlockStateProperties.AGE_15, 0));
+        for (Block vine : List.of(Blocks.KELP, Blocks.TWISTING_VINES, Blocks.WEEPING_VINES, Blocks.CAVE_VINES)) {
+            // la console n'accepte que 16 valeurs par propriété : âges 1 à 15 seulement
+            List<BlockState> tmp = new ArrayList<>();
+            reuse(vine, overrides, tmp, st -> st.setValue(BlockStateProperties.AGE_25, 0));
+            for (BlockState st : tmp) if (st.getValue(BlockStateProperties.AGE_25) < 16) extraPassable.add(st);
+        }
+        reuse(Blocks.TRIPWIRE, overrides, extraPassable, st -> st.setValue(BlockStateProperties.DISARMED, false).setValue(BlockStateProperties.POWERED, false));
+        reuse(Blocks.LIGHT_WEIGHTED_PRESSURE_PLATE, overrides, extraPassable, st -> st.setValue(BlockStateProperties.POWER, 0));
+        reuse(Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE, overrides, extraPassable, st -> st.setValue(BlockStateProperties.POWER, 0));
+        // portes, trappes et portillons : « alimenté » ne change rien à l'écran (utilisés en dernier recours)
+        List<BlockState> lastResort = new ArrayList<>();
+        for (Block b : BuiltInRegistries.BLOCK) {
+            if (!RemapTables.isVanilla(BuiltInRegistries.BLOCK.getKey(b))) continue;
+            if (b instanceof net.minecraft.world.level.block.SaplingBlock) {
+                reuse(b, overrides, extraPassable, st -> st.setValue(BlockStateProperties.STAGE, 0));
+            } else if (b instanceof net.minecraft.world.level.block.DoorBlock || b instanceof net.minecraft.world.level.block.TrapDoorBlock
+                    || b instanceof net.minecraft.world.level.block.FenceGateBlock) {
+                reuse(b, overrides, lastResort, st -> st.setValue(BlockStateProperties.POWERED, false));
+            }
+        }
 
         // 2) apparences des blocs moddés (états identiques à l'écran = même emplacement)
         Map<String, List<BlockState>> byLook = new LinkedHashMap<>();
@@ -379,7 +403,7 @@ public final class PackBuilder {
         solidSlots.addAll(mushroomSlots);
         solidSlots.addAll(extraSolid);
         wireSlots.addAll(extraPassable);
-        int note = 0, wire = 0, missing = 0;
+        int note = 0, wire = 0, last = 0, missing = 0;
         for (Map.Entry<String, List<BlockState>> e : byLook.entrySet()) {
             PackWriter.BlockLook look = looks.get(e.getKey());
             boolean solid = solidLook.getOrDefault(e.getKey(), true) && look.hardness() > 0;
@@ -387,6 +411,7 @@ public final class PackBuilder {
             if (solid && note < solidSlots.size()) slot = solidSlots.get(note++);
             else if (wire < wireSlots.size()) slot = wireSlots.get(wire++);
             else if (note < solidSlots.size()) slot = solidSlots.get(note++);
+            else if (last < lastResort.size()) slot = lastResort.get(last++);
             else {
                 missing++;
                 continue;

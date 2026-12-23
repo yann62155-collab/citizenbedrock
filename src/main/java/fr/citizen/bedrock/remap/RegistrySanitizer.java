@@ -31,8 +31,16 @@ public final class RegistrySanitizer {
         String registry = packet.registry().location().toString();
         boolean changed = false;
         List<RegistrySynchronization.PackedRegistryEntry> out = new ArrayList<>(packet.entries().size());
+        boolean biomes = BiomeMatcher.isBiomeRegistry(packet.registry());
         for (RegistrySynchronization.PackedRegistryEntry entry : packet.entries()) {
             Optional<Tag> data = entry.data();
+            if (biomes && !entry.id().getNamespace().equals("minecraft")) {
+                // biome moddé : montré comme le biome vanilla le plus proche (même numéro, nom vanilla)
+                Optional<Tag> cleaned = data.map(t -> t instanceof CompoundTag c && hasModdedRef(c) ? fix(registry, c.copy()) : t);
+                out.add(new RegistrySynchronization.PackedRegistryEntry(BiomeMatcher.closest(entry.id()), cleaned));
+                changed = true;
+                continue;
+            }
             if (data.isPresent() && data.get() instanceof CompoundTag compound && hasModdedRef(compound)) {
                 CompoundTag fixed = fix(registry, compound.copy());
                 out.add(new RegistrySynchronization.PackedRegistryEntry(entry.id(), Optional.of(fixed)));
