@@ -289,6 +289,19 @@ public final class PackBuilder {
             }
         }
 
+        // 1c) états invisibles à l'œil réutilisés : distance des feuilles (pleines), âge du feu (traversable),
+        //     puissance de la cible (pleine). Les vrais blocs gardent leur apparence exacte.
+        List<BlockState> extraSolid = new ArrayList<>();
+        List<BlockState> extraPassable = new ArrayList<>();
+        for (Block b : BuiltInRegistries.BLOCK) {
+            if (b instanceof net.minecraft.world.level.block.LeavesBlock && RemapTables.isVanilla(BuiltInRegistries.BLOCK.getKey(b))) {
+                reuse(b, overrides, extraSolid, st -> st.setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, 7)
+                        .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, false));
+            }
+        }
+        reuse(Blocks.FIRE, overrides, extraPassable, st -> st.setValue(net.minecraft.world.level.block.FireBlock.AGE, 0));
+        reuse(Blocks.TARGET, overrides, extraSolid, st -> st.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER, 0));
+
         // 2) apparences des blocs moddés (états identiques à l'écran = même emplacement)
         Map<String, List<BlockState>> byLook = new LinkedHashMap<>();
         Map<String, PackWriter.BlockLook> looks = new HashMap<>();
@@ -362,6 +375,8 @@ public final class PackBuilder {
         //    petits objets, plantes et blocs à casse instantanée sur les fils de redstone (traversables)
         List<BlockState> solidSlots = new ArrayList<>(noteSlots);
         solidSlots.addAll(mushroomSlots);
+        solidSlots.addAll(extraSolid);
+        wireSlots.addAll(extraPassable);
         int note = 0, wire = 0, missing = 0;
         for (Map.Entry<String, List<BlockState>> e : byLook.entrySet()) {
             PackWriter.BlockLook look = looks.get(e.getKey());
@@ -382,6 +397,20 @@ public final class PackBuilder {
             CitizenBedrock.LOGGER.warn("[Citizen Bedrock] {} apparences de blocs sans emplacement console (affichage simplifié).", missing);
         }
         return overrides;
+    }
+
+    /**
+     * Les états d'un bloc qui ne changent rien à l'œil deviennent des emplacements : chaque état réel est affiché
+     * comme son état « canonique », les autres sont libres pour les blocs moddés.
+     */
+    private static void reuse(Block block, Map<Integer, Integer> overrides, List<BlockState> slots,
+                              java.util.function.UnaryOperator<BlockState> canonical) {
+        for (BlockState st : block.getStateDefinition().getPossibleStates()) {
+            BlockState canon = canonical.apply(st);
+            if (canon == st) continue;
+            overrides.put(Block.BLOCK_STATE_REGISTRY.getId(st), Block.BLOCK_STATE_REGISTRY.getId(canon));
+            slots.add(st);
+        }
     }
 
     private static int priority(String namespace) {

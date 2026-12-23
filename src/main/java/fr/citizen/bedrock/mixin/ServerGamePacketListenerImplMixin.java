@@ -82,6 +82,15 @@ public abstract class ServerGamePacketListenerImplMixin {
     }
 
     /** Affiche montrée en cadre sur console : frapper le cadre casse l'affiche, accroupi + clic droit choisit l'image. */
+    /** Citizen Chasse : sur PC une touche ramasse la carcasse ; sur console, s'accroupir et interagir. */
+    @Inject(method = "handleInteract", at = @At("HEAD"), cancellable = true)
+    private void citizenbedrock$carcass(net.minecraft.network.protocol.game.ServerboundInteractPacket packet, CallbackInfo ci) {
+        if (!player.server.isSameThread() || !player.isShiftKeyDown()) return;
+        if (BedrockSession.get(player.connection.getConnection()) == null) return;
+        net.minecraft.world.entity.Entity target = player.serverLevel().getEntity(((InteractPacketAccessor) packet).citizenbedrock$entityId());
+        if (target != null && fr.citizen.bedrock.forms.ChasseBridge.pickup(player, target)) ci.cancel();
+    }
+
     @Inject(method = "handleInteract", at = @At("HEAD"), cancellable = true)
     private void citizenbedrock$posterFrame(net.minecraft.network.protocol.game.ServerboundInteractPacket packet, CallbackInfo ci) {
         if (!player.server.isSameThread()) return;

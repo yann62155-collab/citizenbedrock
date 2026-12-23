@@ -126,6 +126,7 @@ public final class CitizenBedrock {
         if (hudSession != null) fr.citizen.bedrock.forms.ConsoleHud.forget(hudSession);
         BedrockPlayers.remove(event.getEntity().getUUID());
         fr.citizen.bedrock.forms.BedrockForms.forget(event.getEntity().getUUID());
+        fr.citizen.bedrock.forms.AlchemyBridge.forget(event.getEntity().getUUID());
         fr.citizen.bedrock.forms.QuickMenu.forget(event.getEntity().getUUID());
         ConsoleMounts.forget(event.getEntity().getUUID());
         fr.citizen.bedrock.forms.PosterBridge.forget(event.getEntity().getUUID());

@@ -71,6 +71,16 @@ public final class ConsoleHud {
                 }
                 return true;
             }
+            case "citizenalchemy:vue" -> {
+                if (player != null && call(payload, "json") instanceof String json) AlchemyBridge.onView(player, json);
+                return true;
+            }
+            case "citizenchasse:weight_sync" -> {
+                if (player != null && call(payload, "entityId") instanceof Integer id && call(payload, "weight") instanceof Float w) {
+                    player.server.execute(() -> ChasseBridge.weight(player, id, w));
+                }
+                return true;
+            }
             default -> {
                 return false;
             }
