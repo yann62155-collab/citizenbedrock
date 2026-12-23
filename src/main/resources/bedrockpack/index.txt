@@ -233,6 +233,7 @@ entity/citizen/wildernature_squirrel.entity.json
 entity/citizen/wildernature_swift_fox.entity.json
 entity/citizen/wildernature_termite.entity.json
 entity/citizen/wildernature_turkey.entity.json
+free_states.json
 models/entity/citizen/block_factorys_bosses_big_cage.geo.json
 models/entity/citizen/block_factorys_bosses_big_cage_skelly.geo.json
 models/entity/citizen/block_factorys_bosses_cage.geo.json

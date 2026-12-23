@@ -328,6 +328,10 @@ public final class PackBuilder {
             }
         }
 
+        // 1d) autres états que la console affiche à l'identique (liste tirée des correspondances de Geyser)
+        addFreeStates(overrides, List.of(noteSlots, wireSlots, mushroomSlots, extraSolid, extraPassable, lastResort),
+                extraSolid, extraPassable, lastResort);
+
         // 2) apparences des blocs moddés (états identiques à l'écran = même emplacement)
         Map<String, List<BlockState>> byLook = new LinkedHashMap<>();
         Map<String, PackWriter.BlockLook> looks = new HashMap<>();
@@ -437,6 +441,55 @@ public final class PackBuilder {
             if (canon == st) continue;
             overrides.put(Block.BLOCK_STATE_REGISTRY.getId(st), Block.BLOCK_STATE_REGISTRY.getId(canon));
             slots.add(st);
+        }
+    }
+
+    private static void addFreeStates(Map<Integer, Integer> overrides, List<List<BlockState>> existing,
+                                      List<BlockState> solid, List<BlockState> passable, List<BlockState> lastResort) {
+        com.google.gson.JsonArray list;
+        try (java.io.InputStream in = PackBuilder.class.getResourceAsStream("/bedrockpack/free_states.json")) {
+            if (in == null) return;
+            list = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray();
+        } catch (Exception e) {
+            return;
+        }
+        java.util.Set<BlockState> used = new java.util.HashSet<>();
+        for (List<BlockState> l : existing) used.addAll(l);
+        java.util.Set<Integer> targets = new java.util.HashSet<>(overrides.values());
+        int added = 0;
+        for (var el : list) {
+            var pair = el.getAsJsonArray();
+            BlockState state = parseState(pair.get(0).getAsString());
+            BlockState canon = parseState(pair.get(1).getAsString());
+            if (state == null || canon == null || state == canon || state.getBlock() != canon.getBlock()) continue;
+            int sid = Block.BLOCK_STATE_REGISTRY.getId(state);
+            int cid = Block.BLOCK_STATE_REGISTRY.getId(canon);
+            if (used.contains(state) || used.contains(canon) || targets.contains(sid) || overrides.containsKey(sid)) continue;
+            if (overrides.containsKey(cid) && !overrides.get(cid).equals(cid)) continue;
+            overrides.put(sid, cid);
+            targets.add(cid);
+            used.add(state);
+            Block b = state.getBlock();
+            if (b instanceof net.minecraft.world.level.block.DoorBlock || b instanceof net.minecraft.world.level.block.TrapDoorBlock
+                    || b instanceof net.minecraft.world.level.block.FenceGateBlock) {
+                lastResort.add(state);
+            } else if (state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).isEmpty()) {
+                passable.add(state);
+            } else {
+                solid.add(state);
+            }
+            added++;
+        }
+        CitizenBedrock.LOGGER.info("[Citizen Bedrock] {} emplacements de blocs supplémentaires.", added);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static BlockState parseState(String text) {
+        try {
+            return net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(),
+                    "minecraft:" + text, false).blockState();
+        } catch (Exception e) {
+            return null;
         }
     }
 

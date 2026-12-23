@@ -40,7 +40,8 @@ public final class EntityModels {
 
     public static boolean isModelFile(String path) {
         return path.startsWith("models/entity/citizen/") || path.startsWith("animations/citizen/")
-                || path.startsWith("animation_controllers/citizen/") || path.startsWith("entity/citizen/") || path.equals("entities.json");
+                || path.startsWith("animation_controllers/citizen/") || path.startsWith("entity/citizen/") || path.equals("entities.json")
+                || path.equals("free_states.json");
     }
 
     /** Ajoute au pack les créatures dont le mod est installé, et prépare l'extension Geyser. */
