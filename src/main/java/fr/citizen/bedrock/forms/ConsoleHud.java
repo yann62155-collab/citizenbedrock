@@ -76,8 +76,8 @@ public final class ConsoleHud {
                 return true;
             }
             case "citizenchasse:weight_sync" -> {
-                if (player != null && call(payload, "entityId") instanceof Integer id && call(payload, "weight") instanceof Float w) {
-                    player.server.execute(() -> ChasseBridge.weight(player, id, w));
+                if (player != null && call(payload, "entityId") instanceof Integer eid && call(payload, "weight") instanceof Float w) {
+                    player.server.execute(() -> ChasseBridge.weight(player, eid, w));
                 }
                 return true;
             }
