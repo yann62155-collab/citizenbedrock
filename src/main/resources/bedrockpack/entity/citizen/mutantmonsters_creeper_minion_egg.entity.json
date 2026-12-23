@@ -1,0 +1,1 @@
+{"format_version":"1.10.0","minecraft:client_entity":{"description":{"identifier":"citizen:mutantmonsters_creeper_minion_egg","materials":{"default":"entity_alphatest"},"textures":{"default":"textures/entity/citizen/mutantmonsters_creeper_minion_egg"},"geometry":{"default":"geometry.citizen.mutantmonsters_creeper_minion_egg"},"render_controllers":["controller.render.default"]}}}

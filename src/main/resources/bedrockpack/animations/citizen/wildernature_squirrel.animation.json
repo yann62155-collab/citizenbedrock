@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"animation.citizen.wildernature_squirrel.move":{"loop":true,"bones":{"h_head":{"rotation":["-((0.3927 + (query.target_x_rotation * 0.01745))) * 57.29578 - -22.5001","-((query.target_y_rotation * 0.01745)) * 57.29578 - 0.0",0]}}}}}

@@ -392,10 +392,12 @@ public final class PacketFilter {
             game.player.server.execute(() -> runReentrant(() -> listener.send(new ClientboundSetEntityDataPacket(styledId,
                     dragonData(style, (byte) ((entity.isOnFire() ? 0x01 : 0) | (entity.isInvisible() ? 0x20 : 0)), entity.getPose())))));
         }
-        ClientboundAddEntityPacket replaced = new ClientboundAddEntityPacket(add.getId(), add.getUUID(), add.getX(), add.getY(), add.getZ(),
+        boolean modelled = !dragonModel && fr.citizen.bedrock.pack.EntityModels.hasModel(entity);
+        java.util.UUID sentId = modelled ? fr.citizen.bedrock.pack.EntityModels.markedId(entity, add.getUUID()) : add.getUUID();
+        ClientboundAddEntityPacket replaced = new ClientboundAddEntityPacket(add.getId(), sentId, add.getX(), add.getY(), add.getZ(),
                 add.getXRot(), flip ? add.getYRot() + 180f : add.getYRot(), target, 0,
                 new net.minecraft.world.phys.Vec3(add.getXa(), add.getYa(), add.getZa()), flip ? add.getYHeadRot() + 180f : add.getYHeadRot());
-        double scale = EntitySubstitutes.scaleFor(entity, target);
+        double scale = modelled ? 1.0 : EntitySubstitutes.scaleFor(entity, target);
         if (scale != 1.0) {
             session.entityScales.put(add.getId(), scale);
             int scaledId = add.getId();

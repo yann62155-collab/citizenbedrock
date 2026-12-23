@@ -1,0 +1,911 @@
+[
+ {
+  "entity": "eternalnether:corpor",
+  "id": "citizen:eternalnether_corpor",
+  "texture": "assets/eternalnether/textures/entity/skeleton/corpor.png",
+  "pack": "textures/entity/citizen/eternalnether_corpor.png",
+  "animated": true,
+  "name": "Corpor"
+ },
+ {
+  "entity": "eternalnether:warped_enderman",
+  "id": "citizen:eternalnether_warped_enderman",
+  "texture": "assets/eternalnether/textures/entity/enderman/warped_enderman_fresh.png",
+  "pack": "textures/entity/citizen/eternalnether_warped_enderman.png",
+  "animated": true,
+  "name": "Warped Enderman"
+ },
+ {
+  "entity": "eternalnether:wex",
+  "id": "citizen:eternalnether_wex",
+  "texture": "assets/eternalnether/textures/entity/skeleton/wex.png",
+  "pack": "textures/entity/citizen/eternalnether_wex.png",
+  "animated": true,
+  "name": "Wex"
+ },
+ {
+  "entity": "eternalnether:wither_skeleton_knight",
+  "id": "citizen:eternalnether_wither_skeleton_knight",
+  "texture": "assets/eternalnether/textures/entity/skeleton/wither_skeleton_knight.png",
+  "pack": "textures/entity/citizen/eternalnether_wither_skeleton_knight.png",
+  "animated": true,
+  "name": "Wither Skeleton Knight"
+ },
+ {
+  "entity": "mutantmonsters:creeper_minion",
+  "id": "citizen:mutantmonsters_creeper_minion",
+  "texture": "assets/mutantmonsters/textures/entity/creeper_minion_egg.png",
+  "pack": "textures/entity/citizen/mutantmonsters_creeper_minion.png",
+  "animated": true,
+  "name": "Creeper Minion"
+ },
+ {
+  "entity": "mutantmonsters:creeper_minion_egg",
+  "id": "citizen:mutantmonsters_creeper_minion_egg",
+  "texture": "assets/mutantmonsters/textures/entity/creeper_minion_egg.png",
+  "pack": "textures/entity/citizen/mutantmonsters_creeper_minion_egg.png",
+  "animated": false,
+  "name": "Creeper Minion Egg"
+ },
+ {
+  "entity": "mutantmonsters:endersoul_fragment",
+  "id": "citizen:mutantmonsters_endersoul_fragment",
+  "texture": "assets/mutantmonsters/textures/entity/endersoul_fragment.png",
+  "pack": "textures/entity/citizen/mutantmonsters_endersoul_fragment.png",
+  "animated": false,
+  "name": "Endersoul Fragment"
+ },
+ {
+  "entity": "mutantmonsters:mutant_arrow",
+  "id": "citizen:mutantmonsters_mutant_arrow",
+  "texture": "assets/mutantmonsters/textures/entity/mutant_arrow.png",
+  "pack": "textures/entity/citizen/mutantmonsters_mutant_arrow.png",
+  "animated": false,
+  "name": "Mutant Arrow"
+ },
+ {
+  "entity": "mutantmonsters:mutant_creeper",
+  "id": "citizen:mutantmonsters_mutant_creeper",
+  "texture": "assets/mutantmonsters/textures/entity/mutant_creeper.png",
+  "pack": "textures/entity/citizen/mutantmonsters_mutant_creeper.png",
+  "animated": true,
+  "name": "Mutant Creeper"
+ },
+ {
+  "entity": "mutantmonsters:mutant_enderman",
+  "id": "citizen:mutantmonsters_mutant_enderman",
+  "texture": "assets/mutantmonsters/textures/entity/mutant_enderman/mutant_enderman.png",
+  "pack": "textures/entity/citizen/mutantmonsters_mutant_enderman.png",
+  "animated": true,
+  "name": "Mutant Enderman"
+ },
+ {
+  "entity": "mutantmonsters:mutant_skeleton",
+  "id": "citizen:mutantmonsters_mutant_skeleton",
+  "texture": "assets/mutantmonsters/textures/entity/mutant_skeleton.png",
+  "pack": "textures/entity/citizen/mutantmonsters_mutant_skeleton.png",
+  "animated": true,
+  "name": "Mutant Skeleton"
+ },
+ {
+  "entity": "mutantmonsters:mutant_snow_golem",
+  "id": "citizen:mutantmonsters_mutant_snow_golem",
+  "texture": "assets/mutantmonsters/textures/entity/mutant_snow_golem/mutant_snow_golem.png",
+  "pack": "textures/entity/citizen/mutantmonsters_mutant_snow_golem.png",
+  "animated": true,
+  "name": "Mutant Snow Golem"
+ },
+ {
+  "entity": "mutantmonsters:mutant_zombie",
+  "id": "citizen:mutantmonsters_mutant_zombie",
+  "texture": "assets/mutantmonsters/textures/entity/mutant_zombie.png",
+  "pack": "textures/entity/citizen/mutantmonsters_mutant_zombie.png",
+  "animated": true,
+  "name": "Mutant Zombie"
+ },
+ {
+  "entity": "mutantmonsters:spider_pig",
+  "id": "citizen:mutantmonsters_spider_pig",
+  "texture": "assets/mutantmonsters/textures/entity/spider_pig/spider_pig.png",
+  "pack": "textures/entity/citizen/mutantmonsters_spider_pig.png",
+  "animated": true,
+  "name": "Spider Pig"
+ },
+ {
+  "entity": "block_factorys_bosses:big_cage",
+  "id": "citizen:block_factorys_bosses_big_cage",
+  "texture": "assets/block_factorys_bosses/textures/entities/underworldcage.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_big_cage.png",
+  "animated": false,
+  "name": "Cage"
+ },
+ {
+  "entity": "block_factorys_bosses:big_cage_skelly",
+  "id": "citizen:block_factorys_bosses_big_cage_skelly",
+  "texture": "assets/block_factorys_bosses/textures/entities/skellycagebig.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_big_cage_skelly.png",
+  "animated": true,
+  "name": "Cage"
+ },
+ {
+  "entity": "block_factorys_bosses:cage",
+  "id": "citizen:block_factorys_bosses_cage",
+  "texture": "assets/block_factorys_bosses/textures/entities/cage.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_cage.png",
+  "animated": false,
+  "name": "Cage"
+ },
+ {
+  "entity": "block_factorys_bosses:cage_skelly",
+  "id": "citizen:block_factorys_bosses_cage_skelly",
+  "texture": "assets/block_factorys_bosses/textures/entities/skellycage.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_cage_skelly.png",
+  "animated": true,
+  "name": "Cage"
+ },
+ {
+  "entity": "block_factorys_bosses:dragon_guard_sword",
+  "id": "citizen:block_factorys_bosses_dragon_guard_sword",
+  "texture": "assets/block_factorys_bosses/textures/entities/dragon_guard.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_dragon_guard_sword.png",
+  "animated": true,
+  "name": "Dragon Guard"
+ },
+ {
+  "entity": "block_factorys_bosses:flaming_skeleton_guard_fireball",
+  "id": "citizen:block_factorys_bosses_flaming_skeleton_guard_fireball",
+  "texture": "assets/block_factorys_bosses/textures/entities/flaming_skeleton_guard_fireball.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_flaming_skeleton_guard_fireball.png",
+  "animated": true,
+  "name": "Flaming Skeleton Shooter"
+ },
+ {
+  "entity": "block_factorys_bosses:flaming_skeleton_guard_sword",
+  "id": "citizen:block_factorys_bosses_flaming_skeleton_guard_sword",
+  "texture": "assets/block_factorys_bosses/textures/entities/flaming_skeleton_guard_sword.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_flaming_skeleton_guard_sword.png",
+  "animated": true,
+  "name": "Flaming Dragon Guard"
+ },
+ {
+  "entity": "block_factorys_bosses:ice_spike",
+  "id": "citizen:block_factorys_bosses_ice_spike",
+  "texture": "assets/block_factorys_bosses/textures/entities/yeti.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_ice_spike.png",
+  "animated": false,
+  "name": "Ice Spike"
+ },
+ {
+  "entity": "block_factorys_bosses:infernal_dragon",
+  "id": "citizen:block_factorys_bosses_infernal_dragon",
+  "texture": "assets/block_factorys_bosses/textures/entities/null.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_infernal_dragon.png",
+  "animated": true,
+  "name": "Infernal Dragon"
+ },
+ {
+  "entity": "block_factorys_bosses:pile_of_bones",
+  "id": "citizen:block_factorys_bosses_pile_of_bones",
+  "texture": "assets/block_factorys_bosses/textures/entities/skeleton.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_pile_of_bones.png",
+  "animated": true,
+  "name": "Pile Of Bones"
+ },
+ {
+  "entity": "block_factorys_bosses:sandworm",
+  "id": "citizen:block_factorys_bosses_sandworm",
+  "texture": "assets/block_factorys_bosses/textures/entities/sandworm.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_sandworm.png",
+  "animated": true,
+  "name": "Sandworm"
+ },
+ {
+  "entity": "block_factorys_bosses:soul_knight_wither_skeleton",
+  "id": "citizen:block_factorys_bosses_soul_knight_wither_skeleton",
+  "texture": "assets/block_factorys_bosses/textures/entities/soul_knight_wither_skeleton_sword.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_soul_knight_wither_skeleton.png",
+  "animated": true,
+  "name": "Wither Knight"
+ },
+ {
+  "entity": "block_factorys_bosses:soul_skeleton",
+  "id": "citizen:block_factorys_bosses_soul_skeleton",
+  "texture": "assets/block_factorys_bosses/textures/entities/soul_skeleton.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_soul_skeleton.png",
+  "animated": true,
+  "name": "Soul Skeleton"
+ },
+ {
+  "entity": "block_factorys_bosses:underworld_knight",
+  "id": "citizen:block_factorys_bosses_underworld_knight",
+  "texture": "assets/block_factorys_bosses/textures/entities/underworld_knight.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_underworld_knight.png",
+  "animated": true,
+  "name": "Underworld Knight"
+ },
+ {
+  "entity": "block_factorys_bosses:yeti",
+  "id": "citizen:block_factorys_bosses_yeti",
+  "texture": "assets/block_factorys_bosses/textures/entities/yeti.png",
+  "pack": "textures/entity/citizen/block_factorys_bosses_yeti.png",
+  "animated": true,
+  "name": "Yeti"
+ },
+ {
+  "entity": "citizenbackport:creaking",
+  "id": "citizen:citizenbackport_creaking",
+  "texture": "assets/citizenbackport/textures/entity/creaking.png",
+  "pack": "textures/entity/citizen/citizenbackport_creaking.png",
+  "animated": true,
+  "name": "Creaking"
+ },
+ {
+  "entity": "citizeneclipse:dark_monk",
+  "id": "citizen:citizeneclipse_dark_monk",
+  "texture": "assets/citizeneclipse/textures/entity/dark_monk.png",
+  "pack": "textures/entity/citizen/citizeneclipse_dark_monk.png",
+  "animated": true,
+  "name": "Grand Dark Monk"
+ },
+ {
+  "entity": "citizenstatues:guide_statue",
+  "id": "citizen:citizenstatues_guide_statue",
+  "texture": "assets/citizenstatues/textures/entity/guide_statue.png",
+  "pack": "textures/entity/citizen/citizenstatues_guide_statue.png",
+  "animated": true,
+  "name": "Guide Statue"
+ },
+ {
+  "entity": "fishofthieves:ancientscale",
+  "id": "citizen:fishofthieves_ancientscale",
+  "texture": "assets/fishofthieves/textures/entity/ancientscale/almond.png",
+  "pack": "textures/entity/citizen/fishofthieves_ancientscale.png",
+  "animated": true,
+  "name": "Ancientscale"
+ },
+ {
+  "entity": "fishofthieves:battlegill",
+  "id": "citizen:fishofthieves_battlegill",
+  "texture": "assets/fishofthieves/textures/entity/battlegill/bittersweet.png",
+  "pack": "textures/entity/citizen/fishofthieves_battlegill.png",
+  "animated": true,
+  "name": "Battlegill"
+ },
+ {
+  "entity": "fishofthieves:devilfish",
+  "id": "citizen:fishofthieves_devilfish",
+  "texture": "assets/fishofthieves/textures/entity/devilfish/ashen.png",
+  "pack": "textures/entity/citizen/fishofthieves_devilfish.png",
+  "animated": true,
+  "name": "Devilfish"
+ },
+ {
+  "entity": "fishofthieves:islehopper",
+  "id": "citizen:fishofthieves_islehopper",
+  "texture": "assets/fishofthieves/textures/entity/islehopper/amethyst.png",
+  "pack": "textures/entity/citizen/fishofthieves_islehopper.png",
+  "animated": true,
+  "name": "Islehopper"
+ },
+ {
+  "entity": "fishofthieves:plentifin",
+  "id": "citizen:fishofthieves_plentifin",
+  "texture": "assets/fishofthieves/textures/entity/plentifin/amber.png",
+  "pack": "textures/entity/citizen/fishofthieves_plentifin.png",
+  "animated": true,
+  "name": "Plentifin"
+ },
+ {
+  "entity": "fishofthieves:pondie",
+  "id": "citizen:fishofthieves_pondie",
+  "texture": "assets/fishofthieves/textures/entity/pondie/bright.png",
+  "pack": "textures/entity/citizen/fishofthieves_pondie.png",
+  "animated": true,
+  "name": "Pondie"
+ },
+ {
+  "entity": "fishofthieves:splashtail",
+  "id": "citizen:fishofthieves_splashtail",
+  "texture": "assets/fishofthieves/textures/entity/splashtail/indigo.png",
+  "pack": "textures/entity/citizen/fishofthieves_splashtail.png",
+  "animated": true,
+  "name": "Splashtail"
+ },
+ {
+  "entity": "fishofthieves:stormfish",
+  "id": "citizen:fishofthieves_stormfish",
+  "texture": "assets/fishofthieves/textures/entity/stormfish/ancient.png",
+  "pack": "textures/entity/citizen/fishofthieves_stormfish.png",
+  "animated": true,
+  "name": "Stormfish"
+ },
+ {
+  "entity": "fishofthieves:wildsplash",
+  "id": "citizen:fishofthieves_wildsplash",
+  "texture": "assets/fishofthieves/textures/entity/wildsplash/coral.png",
+  "pack": "textures/entity/citizen/fishofthieves_wildsplash.png",
+  "animated": true,
+  "name": "Wildsplash"
+ },
+ {
+  "entity": "fishofthieves:wrecker",
+  "id": "citizen:fishofthieves_wrecker",
+  "texture": "assets/fishofthieves/textures/entity/wrecker/blackcloud.png",
+  "pack": "textures/entity/citizen/fishofthieves_wrecker.png",
+  "animated": true,
+  "name": "Wrecker"
+ },
+ {
+  "entity": "goblintraders:goblin_trader",
+  "id": "citizen:goblintraders_goblin_trader",
+  "texture": "assets/goblintraders/textures/entity/goblin_trader.png",
+  "pack": "textures/entity/citizen/goblintraders_goblin_trader.png",
+  "animated": true,
+  "name": "Goblin Trader"
+ },
+ {
+  "entity": "guardvillagers:guard",
+  "id": "citizen:guardvillagers_guard",
+  "texture": "assets/guardvillagers/textures/entity/guard/guard.png",
+  "pack": "textures/entity/citizen/guardvillagers_guard.png",
+  "animated": true,
+  "name": "Guard"
+ },
+ {
+  "entity": "wildernature:beaver",
+  "id": "citizen:wildernature_beaver",
+  "texture": "assets/wildernature/textures/entity/beaver.png",
+  "pack": "textures/entity/citizen/wildernature_beaver.png",
+  "animated": true,
+  "name": "Beaver"
+ },
+ {
+  "entity": "wildernature:bison",
+  "id": "citizen:wildernature_bison",
+  "texture": "assets/wildernature/textures/entity/bison.png",
+  "pack": "textures/entity/citizen/wildernature_bison.png",
+  "animated": true,
+  "name": "Bison"
+ },
+ {
+  "entity": "wildernature:boar",
+  "id": "citizen:wildernature_boar",
+  "texture": "assets/wildernature/textures/entity/boar.png",
+  "pack": "textures/entity/citizen/wildernature_boar.png",
+  "animated": true,
+  "name": "Boar"
+ },
+ {
+  "entity": "wildernature:cassowary",
+  "id": "citizen:wildernature_cassowary",
+  "texture": "assets/wildernature/textures/entity/cassowary.png",
+  "pack": "textures/entity/citizen/wildernature_cassowary.png",
+  "animated": true,
+  "name": "Cassowary"
+ },
+ {
+  "entity": "wildernature:deer",
+  "id": "citizen:wildernature_deer",
+  "texture": "assets/wildernature/textures/entity/deer.png",
+  "pack": "textures/entity/citizen/wildernature_deer.png",
+  "animated": true,
+  "name": "Deer"
+ },
+ {
+  "entity": "wildernature:dog",
+  "id": "citizen:wildernature_dog",
+  "texture": "assets/wildernature/textures/entity/dog_brown.png",
+  "pack": "textures/entity/citizen/wildernature_dog.png",
+  "animated": true,
+  "name": "Dog"
+ },
+ {
+  "entity": "wildernature:elephant",
+  "id": "citizen:wildernature_elephant",
+  "texture": "assets/wildernature/textures/entity/elephant.png",
+  "pack": "textures/entity/citizen/wildernature_elephant.png",
+  "animated": true,
+  "name": "Elephant"
+ },
+ {
+  "entity": "wildernature:giraffe",
+  "id": "citizen:wildernature_giraffe",
+  "texture": "assets/wildernature/textures/entity/giraffe.png",
+  "pack": "textures/entity/citizen/wildernature_giraffe.png",
+  "animated": true,
+  "name": "Giraffe"
+ },
+ {
+  "entity": "wildernature:hedgehog",
+  "id": "citizen:wildernature_hedgehog",
+  "texture": "assets/wildernature/textures/entity/hedgehog.png",
+  "pack": "textures/entity/citizen/wildernature_hedgehog.png",
+  "animated": false,
+  "name": "Hedgehog"
+ },
+ {
+  "entity": "wildernature:hippo",
+  "id": "citizen:wildernature_hippo",
+  "texture": "assets/wildernature/textures/entity/hippo.png",
+  "pack": "textures/entity/citizen/wildernature_hippo.png",
+  "animated": true,
+  "name": "Hippo"
+ },
+ {
+  "entity": "wildernature:lion",
+  "id": "citizen:wildernature_lion",
+  "texture": "assets/wildernature/textures/entity/lion.png",
+  "pack": "textures/entity/citizen/wildernature_lion.png",
+  "animated": false,
+  "name": "Lion"
+ },
+ {
+  "entity": "wildernature:minisheep",
+  "id": "citizen:wildernature_minisheep",
+  "texture": "assets/wildernature/textures/entity/minisheep_sheared.png",
+  "pack": "textures/entity/citizen/wildernature_minisheep.png",
+  "animated": true,
+  "name": "Minisheep"
+ },
+ {
+  "entity": "wildernature:raccoon",
+  "id": "citizen:wildernature_raccoon",
+  "texture": "assets/wildernature/textures/entity/raccoon.png",
+  "pack": "textures/entity/citizen/wildernature_raccoon.png",
+  "animated": true,
+  "name": "Raccoon"
+ },
+ {
+  "entity": "wildernature:scorpion",
+  "id": "citizen:wildernature_scorpion",
+  "texture": "assets/wildernature/textures/entity/scorpion.png",
+  "pack": "textures/entity/citizen/wildernature_scorpion.png",
+  "animated": true,
+  "name": "Scorpion"
+ },
+ {
+  "entity": "wildernature:squirrel",
+  "id": "citizen:wildernature_squirrel",
+  "texture": "assets/wildernature/textures/entity/squirrel_brown.png",
+  "pack": "textures/entity/citizen/wildernature_squirrel.png",
+  "animated": true,
+  "name": "Squirrel"
+ },
+ {
+  "entity": "wildernature:swift_fox",
+  "id": "citizen:wildernature_swift_fox",
+  "texture": "assets/wildernature/textures/entity/swift_fox.png",
+  "pack": "textures/entity/citizen/wildernature_swift_fox.png",
+  "animated": true,
+  "name": "Swift Fox"
+ },
+ {
+  "entity": "wildernature:termite",
+  "id": "citizen:wildernature_termite",
+  "texture": "assets/wildernature/textures/entity/termite.png",
+  "pack": "textures/entity/citizen/wildernature_termite.png",
+  "animated": true,
+  "name": "Termite"
+ },
+ {
+  "entity": "wildernature:turkey",
+  "id": "citizen:wildernature_turkey",
+  "texture": "assets/wildernature/textures/entity/turkey.png",
+  "pack": "textures/entity/citizen/wildernature_turkey.png",
+  "animated": true,
+  "name": "Turkey"
+ },
+ {
+  "entity": "livingthings:baby_ender_dragon",
+  "id": "citizen:livingthings_baby_ender_dragon",
+  "texture": "assets/livingthings/textures/entity/baby_ender_dragon/baby_ender_dragon.png",
+  "pack": "textures/entity/citizen/livingthings_baby_ender_dragon.png",
+  "animated": true,
+  "name": "Baby Enderdragon"
+ },
+ {
+  "entity": "livingthings:crab",
+  "id": "citizen:livingthings_crab",
+  "texture": "assets/livingthings/textures/entity/crab/crab_blue.png",
+  "pack": "textures/entity/citizen/livingthings_crab.png",
+  "animated": true,
+  "name": "Crab"
+ },
+ {
+  "entity": "livingthings:elephant",
+  "id": "citizen:livingthings_elephant",
+  "texture": "assets/livingthings/textures/entity/elephant/elephant.png",
+  "pack": "textures/entity/citizen/livingthings_elephant.png",
+  "animated": true,
+  "name": "Elephant"
+ },
+ {
+  "entity": "livingthings:flamingo",
+  "id": "citizen:livingthings_flamingo",
+  "texture": "assets/livingthings/textures/entity/flamingo/flamingo.png",
+  "pack": "textures/entity/citizen/livingthings_flamingo.png",
+  "animated": true,
+  "name": "Flamingo"
+ },
+ {
+  "entity": "livingthings:giraffe",
+  "id": "citizen:livingthings_giraffe",
+  "texture": "assets/livingthings/textures/entity/giraffe/giraffe_1.png",
+  "pack": "textures/entity/citizen/livingthings_giraffe.png",
+  "animated": true,
+  "name": "Giraffe"
+ },
+ {
+  "entity": "livingthings:koala",
+  "id": "citizen:livingthings_koala",
+  "texture": "assets/livingthings/textures/entity/koala/koala.png",
+  "pack": "textures/entity/citizen/livingthings_koala.png",
+  "animated": true,
+  "name": "Koala"
+ },
+ {
+  "entity": "livingthings:lion",
+  "id": "citizen:livingthings_lion",
+  "texture": "assets/livingthings/textures/entity/lion/lion.png",
+  "pack": "textures/entity/citizen/livingthings_lion.png",
+  "animated": true,
+  "name": "Lion"
+ },
+ {
+  "entity": "livingthings:mantaray",
+  "id": "citizen:livingthings_mantaray",
+  "texture": "assets/livingthings/textures/entity/mantaray/mantaray_blue.png",
+  "pack": "textures/entity/citizen/livingthings_mantaray.png",
+  "animated": true,
+  "name": "Mantaray"
+ },
+ {
+  "entity": "livingthings:monkey",
+  "id": "citizen:livingthings_monkey",
+  "texture": "assets/livingthings/textures/entity/monkey/monkey.png",
+  "pack": "textures/entity/citizen/livingthings_monkey.png",
+  "animated": true,
+  "name": "Monkey"
+ },
+ {
+  "entity": "livingthings:nether_knight",
+  "id": "citizen:livingthings_nether_knight",
+  "texture": "assets/livingthings/textures/entity/nether_knight/nether_knight.png",
+  "pack": "textures/entity/citizen/livingthings_nether_knight.png",
+  "animated": true,
+  "name": "Nether Knight"
+ },
+ {
+  "entity": "livingthings:ostrich",
+  "id": "citizen:livingthings_ostrich",
+  "texture": "assets/livingthings/textures/entity/ostrich/ostrich.png",
+  "pack": "textures/entity/citizen/livingthings_ostrich.png",
+  "animated": true,
+  "name": "Ostrich"
+ },
+ {
+  "entity": "livingthings:owl",
+  "id": "citizen:livingthings_owl",
+  "texture": "assets/livingthings/textures/entity/owl/owl_black.png",
+  "pack": "textures/entity/citizen/livingthings_owl.png",
+  "animated": true,
+  "name": "Owl"
+ },
+ {
+  "entity": "livingthings:peacock",
+  "id": "citizen:livingthings_peacock",
+  "texture": "assets/livingthings/textures/entity/peacock/peacock.png",
+  "pack": "textures/entity/citizen/livingthings_peacock.png",
+  "animated": true,
+  "name": "Peacock"
+ },
+ {
+  "entity": "livingthings:penguin",
+  "id": "citizen:livingthings_penguin",
+  "texture": "assets/livingthings/textures/entity/penguin/penguin.png",
+  "pack": "textures/entity/citizen/livingthings_penguin.png",
+  "animated": true,
+  "name": "Penguin"
+ },
+ {
+  "entity": "livingthings:raccoon",
+  "id": "citizen:livingthings_raccoon",
+  "texture": "assets/livingthings/textures/entity/raccoon/raccoon.png",
+  "pack": "textures/entity/citizen/livingthings_raccoon.png",
+  "animated": true,
+  "name": "Raccoon"
+ },
+ {
+  "entity": "livingthings:seahorse",
+  "id": "citizen:livingthings_seahorse",
+  "texture": "assets/livingthings/textures/entity/seahorse/seahorse_blue.png",
+  "pack": "textures/entity/citizen/livingthings_seahorse.png",
+  "animated": true,
+  "name": "Seahorse"
+ },
+ {
+  "entity": "livingthings:shark",
+  "id": "citizen:livingthings_shark",
+  "texture": "assets/livingthings/textures/entity/shark/shark.png",
+  "pack": "textures/entity/citizen/livingthings_shark.png",
+  "animated": true,
+  "name": "Shark"
+ },
+ {
+  "entity": "livingthings:shroomie",
+  "id": "citizen:livingthings_shroomie",
+  "texture": "assets/livingthings/textures/entity/shroomie/shroomie_brown.png",
+  "pack": "textures/entity/citizen/livingthings_shroomie.png",
+  "animated": true,
+  "name": "Shroomie"
+ },
+ {
+  "entity": "livingthings:snail",
+  "id": "citizen:livingthings_snail",
+  "texture": "assets/livingthings/textures/entity/snail/snail_body_1.png",
+  "pack": "textures/entity/citizen/livingthings_snail.png",
+  "animated": true,
+  "name": "Snail"
+ },
+ {
+  "entity": "tide:angelfish",
+  "id": "citizen:tide_angelfish",
+  "texture": "assets/tide/textures/entity/fish/angelfish.png",
+  "pack": "textures/entity/citizen/tide_angelfish.png",
+  "animated": true,
+  "name": "Angelfish"
+ },
+ {
+  "entity": "tide:barracuda",
+  "id": "citizen:tide_barracuda",
+  "texture": "assets/tide/textures/entity/fish/barracuda.png",
+  "pack": "textures/entity/citizen/tide_barracuda.png",
+  "animated": true,
+  "name": "Barracuda"
+ },
+ {
+  "entity": "tide:catfish",
+  "id": "citizen:tide_catfish",
+  "texture": "assets/tide/textures/entity/fish/catfish.png",
+  "pack": "textures/entity/citizen/tide_catfish.png",
+  "animated": true,
+  "name": "Catfish"
+ },
+ {
+  "entity": "tide:guppy",
+  "id": "citizen:tide_guppy",
+  "texture": "assets/tide/textures/entity/fish/guppy.png",
+  "pack": "textures/entity/citizen/tide_guppy.png",
+  "animated": true,
+  "name": "Guppy"
+ },
+ {
+  "entity": "tide:sailfish",
+  "id": "citizen:tide_sailfish",
+  "texture": "assets/tide/textures/entity/fish/sailfish.png",
+  "pack": "textures/entity/citizen/tide_sailfish.png",
+  "animated": true,
+  "name": "Sailfish"
+ },
+ {
+  "entity": "eternalnether:piglin_hunter",
+  "id": "citizen:eternalnether_piglin_hunter",
+  "texture": "assets/eternalnether/textures/entity/piglin/piglin_hunter.png",
+  "pack": "textures/entity/citizen/eternalnether_piglin_hunter.png",
+  "animated": true,
+  "name": "Piglin Hunter",
+  "vanilla": "zombie"
+ },
+ {
+  "entity": "eternalnether:piglin_prisoner",
+  "id": "citizen:eternalnether_piglin_prisoner",
+  "texture": "assets/eternalnether/textures/entity/piglin/piglin_prisoner.png",
+  "pack": "textures/entity/citizen/eternalnether_piglin_prisoner.png",
+  "animated": true,
+  "name": "Piglin Prisoner",
+  "vanilla": "piglin"
+ },
+ {
+  "entity": "eternalnether:wither_skeleton_horse",
+  "id": "citizen:eternalnether_wither_skeleton_horse",
+  "texture": "assets/eternalnether/textures/entity/horse/wither_skeleton_horse.png",
+  "pack": "textures/entity/citizen/eternalnether_wither_skeleton_horse.png",
+  "animated": true,
+  "name": "Withered Skeleton Horse",
+  "vanilla": "skeleton_horse_v2"
+ },
+ {
+  "entity": "eternalnether:wraither",
+  "id": "citizen:eternalnether_wraither",
+  "texture": "assets/eternalnether/textures/entity/skeleton/wraither.png",
+  "pack": "textures/entity/citizen/eternalnether_wraither.png",
+  "animated": true,
+  "name": "Wraither",
+  "vanilla": "zombie"
+ },
+ {
+  "entity": "netherex:flaemoth",
+  "id": "citizen:netherex_flaemoth",
+  "texture": "assets/netherex/textures/entity/flaemoth/crimson.png",
+  "pack": "textures/entity/citizen/netherex_flaemoth.png",
+  "animated": true,
+  "name": "Flaemoth"
+ },
+ {
+  "entity": "netherex:mogus",
+  "id": "citizen:netherex_mogus",
+  "texture": "assets/netherex/textures/entity/mogus/brown.png",
+  "pack": "textures/entity/citizen/netherex_mogus.png",
+  "animated": true,
+  "name": "Mogus"
+ },
+ {
+  "entity": "netherex:salamander",
+  "id": "citizen:netherex_salamander",
+  "texture": "assets/netherex/textures/entity/salamander/black.png",
+  "pack": "textures/entity/citizen/netherex_salamander.png",
+  "animated": true,
+  "name": "Salamander"
+ },
+ {
+  "entity": "netherex:spinout",
+  "id": "citizen:netherex_spinout",
+  "texture": "assets/netherex/textures/entity/spinout/spinout.png",
+  "pack": "textures/entity/citizen/netherex_spinout.png",
+  "animated": false,
+  "name": "Spinout"
+ },
+ {
+  "entity": "netherex:wisp",
+  "id": "citizen:netherex_wisp",
+  "texture": "assets/netherex/textures/entity/wisp/wisp.png",
+  "pack": "textures/entity/citizen/netherex_wisp.png",
+  "animated": true,
+  "name": "Wisp"
+ },
+ {
+  "entity": "epicfight:wither_skeleton_minion",
+  "id": "citizen:epicfight_wither_skeleton_minion",
+  "texture": "assets/epicfight/textures/entity/wither_skeleton_minion.png",
+  "pack": "textures/entity/citizen/epicfight_wither_skeleton_minion.png",
+  "animated": true,
+  "name": "Wither's Minion",
+  "vanilla": "wither_skeleton"
+ },
+ {
+  "entity": "luminous_nether:basalt_executioner",
+  "id": "citizen:luminous_nether_basalt_executioner",
+  "texture": "assets/luminous_nether/textures/entities/basaltexecutioner.png",
+  "pack": "textures/entity/citizen/luminous_nether_basalt_executioner.png",
+  "animated": true,
+  "name": "Basalt Executioner"
+ },
+ {
+  "entity": "luminous_nether:crimson_walker",
+  "id": "citizen:luminous_nether_crimson_walker",
+  "texture": "assets/luminous_nether/textures/entities/crimsonwalker.png",
+  "pack": "textures/entity/citizen/luminous_nether_crimson_walker.png",
+  "animated": true,
+  "name": "Crimson Walker"
+ },
+ {
+  "entity": "luminous_nether:ember",
+  "id": "citizen:luminous_nether_ember",
+  "texture": "assets/luminous_nether/textures/entities/ember.png",
+  "pack": "textures/entity/citizen/luminous_nether_ember.png",
+  "animated": true,
+  "name": "Ember"
+ },
+ {
+  "entity": "luminous_nether:gilded_cultist",
+  "id": "citizen:luminous_nether_gilded_cultist",
+  "texture": "assets/luminous_nether/textures/entities/goldencultist.png",
+  "pack": "textures/entity/citizen/luminous_nether_gilded_cultist.png",
+  "animated": true,
+  "name": "Gilded Cultist"
+ },
+ {
+  "entity": "luminous_nether:guzzleghast",
+  "id": "citizen:luminous_nether_guzzleghast",
+  "texture": "assets/luminous_nether/textures/entities/guzzleghast.png",
+  "pack": "textures/entity/citizen/luminous_nether_guzzleghast.png",
+  "animated": true,
+  "name": "Guzzleghast"
+ },
+ {
+  "entity": "luminous_nether:mushlin_king",
+  "id": "citizen:luminous_nether_mushlin_king",
+  "texture": "assets/luminous_nether/textures/entities/mushlinking.png",
+  "pack": "textures/entity/citizen/luminous_nether_mushlin_king.png",
+  "animated": true,
+  "name": "Mushlin King"
+ },
+ {
+  "entity": "luminous_nether:piglin_cultist",
+  "id": "citizen:luminous_nether_piglin_cultist",
+  "texture": "assets/luminous_nether/textures/entities/piglin_cultist.png",
+  "pack": "textures/entity/citizen/luminous_nether_piglin_cultist.png",
+  "animated": true,
+  "name": "Piglin Cultist"
+ },
+ {
+  "entity": "luminous_nether:piglin_cultist_leader",
+  "id": "citizen:luminous_nether_piglin_cultist_leader",
+  "texture": "assets/luminous_nether/textures/entities/piglincultistleader.png",
+  "pack": "textures/entity/citizen/luminous_nether_piglin_cultist_leader.png",
+  "animated": true,
+  "name": "Piglin Cultist Leader"
+ },
+ {
+  "entity": "luminous_nether:piglin_executioner",
+  "id": "citizen:luminous_nether_piglin_executioner",
+  "texture": "assets/luminous_nether/textures/entities/piglinexecutioner.png",
+  "pack": "textures/entity/citizen/luminous_nether_piglin_executioner.png",
+  "animated": true,
+  "name": "Piglin Executioner"
+ },
+ {
+  "entity": "luminous_nether:piglin_ghost",
+  "id": "citizen:luminous_nether_piglin_ghost",
+  "texture": "assets/luminous_nether/textures/entities/piglin_ghost.png",
+  "pack": "textures/entity/citizen/luminous_nether_piglin_ghost.png",
+  "animated": true,
+  "name": "Piglin Ghost"
+ },
+ {
+  "entity": "luminous_nether:soul_ember",
+  "id": "citizen:luminous_nether_soul_ember",
+  "texture": "assets/luminous_nether/textures/entities/ember.png",
+  "pack": "textures/entity/citizen/luminous_nether_soul_ember.png",
+  "animated": true,
+  "name": "Ember"
+ },
+ {
+  "entity": "luminous_nether:soul_furnace",
+  "id": "citizen:luminous_nether_soul_furnace",
+  "texture": "assets/luminous_nether/textures/entities/soulfurnace.png",
+  "pack": "textures/entity/citizen/luminous_nether_soul_furnace.png",
+  "animated": true,
+  "name": "The Soul Furnace"
+ },
+ {
+  "entity": "luminous_nether:spirit",
+  "id": "citizen:luminous_nether_spirit",
+  "texture": "assets/luminous_nether/textures/entities/ghost.png",
+  "pack": "textures/entity/citizen/luminous_nether_spirit.png",
+  "animated": true,
+  "name": "Spirit"
+ },
+ {
+  "entity": "luminous_nether:the_furnace",
+  "id": "citizen:luminous_nether_the_furnace",
+  "texture": "assets/luminous_nether/textures/entities/thefurnace.png",
+  "pack": "textures/entity/citizen/luminous_nether_the_furnace.png",
+  "animated": true,
+  "name": "The Furnace"
+ },
+ {
+  "entity": "luminous_nether:warped_mushlin_king",
+  "id": "citizen:luminous_nether_warped_mushlin_king",
+  "texture": "assets/luminous_nether/textures/entities/mushlinking.png",
+  "pack": "textures/entity/citizen/luminous_nether_warped_mushlin_king.png",
+  "animated": true,
+  "name": "Warped Mushlin King"
+ },
+ {
+  "entity": "luminous_nether:zombie_piglin_cultist",
+  "id": "citizen:luminous_nether_zombie_piglin_cultist",
+  "texture": "assets/luminous_nether/textures/entities/zombiepiglincultist.png",
+  "pack": "textures/entity/citizen/luminous_nether_zombie_piglin_cultist.png",
+  "animated": true,
+  "name": "Zombified Piglin Cultist"
+ },
+ {
+  "entity": "luminous_nether:zombie_piglin_cultist_leader",
+  "id": "citizen:luminous_nether_zombie_piglin_cultist_leader",
+  "texture": "assets/luminous_nether/textures/entities/zombiepiglincultistleader.png",
+  "pack": "textures/entity/citizen/luminous_nether_zombie_piglin_cultist_leader.png",
+  "animated": true,
+  "name": "Zombified Piglin Cultist Leader"
+ }
+]

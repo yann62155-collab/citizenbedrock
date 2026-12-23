@@ -178,6 +178,7 @@ public final class PackBuilder {
             Path packFile = geyserFolder.resolve("packs").resolve("CitizenTextures.mcpack");
             PackWriter writer = new PackWriter(images);
             UiTheme.addTo(writer);
+            int modelled = EntityModels.build(assets, writer, geyserFolder);
             int dragons = 0;
             if (ModList.get().isLoaded("iceandfire")) {
                 Map<String, Double> rootScale = new HashMap<>();
@@ -201,7 +202,7 @@ public final class PackBuilder {
             itemModels = cmds;
             dragonModels = dragons > 0;
             gateModel = gate;
-            summary = result.items() + " objets, " + result.blocks() + " blocs" + (dragons > 0 ? ", " + dragons + " modèles de dragons" : "")
+            summary = result.items() + " objets, " + result.blocks() + " blocs, " + modelled + " créatures" + (dragons > 0 ? ", " + dragons + " modèles de dragons" : "")
                     + " (pack v" + result.version()
                     + (result.changed() ? ", mis à jour" : "") + ")";
             CitizenBedrock.LOGGER.info("[Citizen Bedrock] Pack de textures console : {} en {} ms.", summary, System.currentTimeMillis() - start);

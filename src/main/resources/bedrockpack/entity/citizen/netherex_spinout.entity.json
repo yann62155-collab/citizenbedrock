@@ -1,0 +1,1 @@
+{"format_version":"1.10.0","minecraft:client_entity":{"description":{"identifier":"citizen:netherex_spinout","materials":{"default":"entity_alphatest"},"textures":{"default":"textures/entity/citizen/netherex_spinout"},"geometry":{"default":"geometry.citizen.netherex_spinout"},"render_controllers":["controller.render.default"]}}}

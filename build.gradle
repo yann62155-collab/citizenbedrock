@@ -39,6 +39,10 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 processResources {
+    dependsOn ':geyser-extension:jar'
+    from(project(':geyser-extension').layout.buildDirectory.file('libs/CitizenEntities.jar')) {
+        into 'bedrockpack-ext'
+    }
     inputs.property 'version', project.version
     filesMatching('META-INF/neoforge.mods.toml') {
         expand version: project.version

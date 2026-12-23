@@ -1,0 +1,1 @@
+{"format_version":"1.10.0","minecraft:client_entity":{"description":{"identifier":"citizen:mutantmonsters_mutant_arrow","materials":{"default":"entity_alphatest"},"textures":{"default":"textures/entity/citizen/mutantmonsters_mutant_arrow"},"geometry":{"default":"geometry.citizen.mutantmonsters_mutant_arrow"},"render_controllers":["controller.render.default"]}}}

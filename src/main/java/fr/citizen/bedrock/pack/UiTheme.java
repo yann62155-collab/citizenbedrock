@@ -26,7 +26,7 @@ public final class UiTheme {
             int count = 0;
             while ((line = reader.readLine()) != null) {
                 String path = line.trim();
-                if (path.isEmpty()) continue;
+                if (path.isEmpty() || EntityModels.isModelFile(path)) continue;
                 try (InputStream in = UiTheme.class.getResourceAsStream(ROOT + path)) {
                     if (in == null) continue;
                     writer.addFile(path, in.readAllBytes());

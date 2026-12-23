@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"animation.citizen.fishofthieves_ancientscale.move":{"loop":true,"bones":{"body_back":{"rotation":[0,"-((-0.3 * math.sin(((1.105 * (query.life_time * 20))) * 57.29578))) * 57.29578 - 0.0",0]},"body_back_2":{"rotation":[0,"-((-0.45 * math.sin(((1.105 * (query.life_time * 20))) * 57.29578))) * 57.29578 - 0.0",0]}}}}}
