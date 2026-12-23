@@ -177,6 +177,7 @@ public final class PackBuilder {
 
             Path packFile = geyserFolder.resolve("packs").resolve("CitizenTextures.mcpack");
             PackWriter writer = new PackWriter(images);
+            UiTheme.addTo(writer);
             int dragons = 0;
             if (ModList.get().isLoaded("iceandfire")) {
                 Map<String, Double> rootScale = new HashMap<>();

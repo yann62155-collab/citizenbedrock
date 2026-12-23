@@ -1,0 +1,208 @@
+{
+ "namespace": "server_form",
+ "long_form@common_dialogs.main_panel_no_buttons": {
+  "$title_panel": "common_dialogs.standard_title_label",
+  "$title_size": [
+   "100% - 15px",
+   10
+  ],
+  "$title_max_size": [
+   "100% - 15px",
+   10
+  ],
+  "size": [
+   260,
+   220
+  ],
+  "$text_name": "#title_text",
+  "$title_text_binding_type": "none",
+  "$child_control": "server_form.long_form_panel",
+  "layer": 2,
+  "$custom_background": "server_form.citizen_fond",
+  "$title_text_color": [
+   0.91,
+   0.72,
+   0.33
+  ],
+  "$main_header_text_color": [
+   0.95,
+   0.89,
+   0.76
+  ],
+  "$body_text_color": [
+   0.95,
+   0.89,
+   0.76
+  ]
+ },
+ "custom_form@common_dialogs.main_panel_no_buttons": {
+  "$title_panel": "common_dialogs.standard_title_label",
+  "$title_size": [
+   "100% - 15px",
+   10
+  ],
+  "$title_max_size": [
+   "100% - 15px",
+   10
+  ],
+  "size": [
+   260,
+   220
+  ],
+  "$text_name": "#title_text",
+  "$title_text_binding_type": "none",
+  "$child_control": "server_form.custom_form_panel",
+  "layer": 2,
+  "$custom_background": "server_form.citizen_fond",
+  "$title_text_color": [
+   0.91,
+   0.72,
+   0.33
+  ],
+  "$main_header_text_color": [
+   0.95,
+   0.89,
+   0.76
+  ],
+  "$body_text_color": [
+   0.95,
+   0.89,
+   0.76
+  ]
+ },
+ "citizen_fond": {
+  "type": "image",
+  "texture": "textures/ui/citizen/cadre",
+  "size": [
+   "100%",
+   "100%"
+  ]
+ },
+ "dynamic_button": {
+  "type": "stack_panel",
+  "size": [
+   "100%",
+   32
+  ],
+  "orientation": "horizontal",
+  "controls": [
+   {
+    "panel_name": {
+     "type": "panel",
+     "size": [
+      34,
+      "100%c"
+     ],
+     "bindings": [
+      {
+       "binding_type": "view",
+       "source_control_name": "image",
+       "resolve_sibling_scope": true,
+       "source_property_name": "(not (#texture = ''))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "image": {
+        "type": "image",
+        "layer": 2,
+        "size": [
+         32,
+         32
+        ],
+        "offset": [
+         0,
+         0
+        ],
+        "bindings": [
+         {
+          "binding_name": "#form_button_texture",
+          "binding_name_override": "#texture",
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons"
+         },
+         {
+          "binding_name": "#form_button_texture_file_system",
+          "binding_name_override": "#texture_file_system",
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons"
+         },
+         {
+          "binding_type": "view",
+          "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+          "target_property_name": "#visible"
+         }
+        ]
+       }
+      },
+      {
+       "progress@progress.progress_loading_bars": {
+        "size": [
+         30,
+         4
+        ],
+        "offset": [
+         -2,
+         16
+        ],
+        "bindings": [
+         {
+          "binding_type": "view",
+          "source_control_name": "image",
+          "resolve_sibling_scope": true,
+          "source_property_name": "(#texture = 'loading')",
+          "target_property_name": "#visible"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "form_button@common_buttons.light_text_button": {
+     "$pressed_button_name": "button.form_button_click",
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "size": [
+      "fill",
+      32
+     ],
+     "$button_text": "#form_button_text",
+     "$button_text_binding_type": "collection",
+     "$button_text_grid_collection_name": "form_buttons",
+     "$button_text_max_size": [
+      "100%",
+      20
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "form_buttons"
+      }
+     ],
+     "$default_button_texture": "textures/ui/citizen/bouton",
+     "$hover_button_texture": "textures/ui/citizen/bouton_survol",
+     "$pressed_button_texture": "textures/ui/citizen/bouton_clic",
+     "$locked_button_texture": "textures/ui/citizen/bouton_off",
+     "$default_text_color": [
+      0.95,
+      0.89,
+      0.76
+     ],
+     "$hover_text_color": [
+      1.0,
+      0.96,
+      0.85
+     ],
+     "$pressed_text_color": [
+      1.0,
+      0.96,
+      0.85
+     ]
+    }
+   }
+  ]
+ }
+}
