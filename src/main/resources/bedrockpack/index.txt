@@ -358,4 +358,3 @@ textures/ui/citizen/parchemin.json
 textures/ui/citizen/parchemin.png
 textures/ui/dialog_background_opaque.json
 textures/ui/dialog_background_opaque.png
-ui/server_form.json

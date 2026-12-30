@@ -68,6 +68,35 @@ public final class PackWriter {
     }
 
     /** Fichier supplémentaire du pack (modèles de créatures, animations...). */
+    /**
+     * Boîte de collision/sélection Bedrock : Geyser refuse toute boîte qui dépasse le bloc (0 à 16),
+     * ce qui faisait échouer toutes les apparences du même bloc réservé. On la ramène dans le bloc.
+     */
+    static JsonObject boundsBox(double[] b) {
+        double x0 = clamp(b[0]), y0 = clamp(b[1]), z0 = clamp(b[2]);
+        double x1 = clamp(b[3]), y1 = clamp(b[4]), z1 = clamp(b[5]);
+        if (x1 - x0 < 1) { x0 = Math.min(x0, 15); x1 = x0 + 1; }
+        if (y1 - y0 < 1) { y0 = Math.min(y0, 15); y1 = y0 + 1; }
+        if (z1 - z0 < 1) { z0 = Math.min(z0, 15); z1 = z0 + 1; }
+        JsonObject box = new JsonObject();
+        JsonArray origin = new JsonArray();
+        // Bedrock : x inversé par rapport à Java, origine au centre du bloc
+        origin.add(round(8 - x1));
+        origin.add(round(y0));
+        origin.add(round(z0 - 8));
+        box.add("origin", origin);
+        JsonArray size = new JsonArray();
+        size.add(round(x1 - x0));
+        size.add(round(y1 - y0));
+        size.add(round(z1 - z0));
+        box.add("size", size);
+        return box;
+    }
+
+    private static double clamp(double v) {
+        return Math.max(0, Math.min(16, v));
+    }
+
     public void addFile(String path, byte[] content) {
         files.put(path, content);
     }
@@ -276,20 +305,7 @@ public final class PackWriter {
         JsonObject o = new JsonObject();
         o.addProperty("geometry", geometryId);
         o.add("material_instances", materials);
-        double[] b = shape.bounds();
-        JsonObject box = new JsonObject();
-        // Bedrock : x inversé par rapport à Java, origine au centre du bloc
-        double sx = Math.max(1, b[3] - b[0]), sy = Math.max(1, b[4] - b[1]), sz = Math.max(1, b[5] - b[2]);
-        JsonArray origin = new JsonArray();
-        origin.add(round(Math.max(-8, 8 - b[3] - (b[3] - b[0] < 1 ? 0.5 : 0))));
-        origin.add(round(b[1]));
-        origin.add(round(Math.max(-8, b[2] - 8)));
-        box.add("origin", origin);
-        JsonArray size = new JsonArray();
-        size.add(round(Math.min(16, sx)));
-        size.add(round(Math.min(16 - b[1], sy)));
-        size.add(round(Math.min(16, sz)));
-        box.add("size", size);
+        JsonObject box = boundsBox(shape.bounds());
         o.add("collision_box", box);
         o.add("selection_box", box.deepCopy());
         if (look.light() > 0) o.addProperty("light_emission", Math.min(15, look.light()));
