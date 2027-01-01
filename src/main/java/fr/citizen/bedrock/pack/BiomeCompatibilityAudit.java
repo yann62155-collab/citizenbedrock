@@ -21,12 +21,9 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 
 /**
- * Builds a detailed, conservative inventory of Java data-pack biomes.
- *
- * Stock Geyser currently has no public custom-biome registration API. Unknown Java biome
- * IDs therefore fall back to a dimension-appropriate vanilla biome. This audit preserves
- * the Java biome definitions and proposes a visual vanilla profile without claiming that
- * profile is applied to Bedrock.
+ * Builds custom-biome mappings for current Geyser builds and a detailed audit of Java biomes.
+ * Geyser's custom-biome mappings reader and generated Bedrock visuals are now part of
+ * supported Geyser releases. Runtime installation is guarded by checking the actual JAR.
  */
 public final class BiomeCompatibilityAudit {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -77,7 +74,7 @@ public final class BiomeCompatibilityAudit {
 
         JsonObject report = new JsonObject();
         report.addProperty("generated_at_utc", Instant.now().toString());
-        report.addProperty("status", "INVENTORIED_AND_GEYSER_PR_6829_MAPPINGS_GENERATED_UNVERIFIED");
+        report.addProperty("status", "CUSTOM_BIOME_MAPPINGS_GENERATED_AND_INSTALLED_WHEN_SUPPORTED_BY_GEYSER");
         report.addProperty("geyser_custom_biome_mapping_schema", "Geyser PR #6829, format_version 1");
         report.addProperty("minimum_bedrock_client_version_for_generated_biome_pack", "1.26.0");
         report.addProperty("geyser_custom_biome_mapping_file", "pack/geyser-custom-biomes.json");
@@ -88,10 +85,10 @@ public final class BiomeCompatibilityAudit {
         report.addProperty("unreadable_definitions", unreadable);
         report.addProperty("duplicate_resource_ids", duplicateDefinitions.size());
         report.addProperty("scope", "Java worldgen/biome JSON definitions found in loaded mod files");
-        report.addProperty("official_geyser_custom_biome_registration", false);
+        report.addProperty("official_geyser_custom_biome_registration", "supported by Geyser custom-biome mappings reader; runtime JAR capability is checked before installation");
         report.addProperty("official_geyser_unknown_biome_behavior",
                 "Unknown Java biome identifiers fall back to a vanilla biome chosen from the current dimension; this does not preserve per-biome colors.");
-        report.addProperty("important", "A Geyser custom-biome mappings file is generated for the schema proposed in PR #6829. That PR is not merged into stock Geyser at generation time, so the file is prepared but not active on standard Geyser. Install only with a Geyser build that includes this feature.");
+        report.addProperty("important", "A Geyser custom-biome mappings file is generated and installed into custom_mappings only when the running Geyser JAR contains the official mappings reader and custom biome definition classes. Bedrock clients must still accept the generated pack; renderer-specific visual differences remain.");
 
         JsonArray definitions = new JsonArray();
         JsonArray experimentalMappings = new JsonArray();
@@ -179,9 +176,9 @@ public final class BiomeCompatibilityAudit {
     }
 
     /**
-     * Builds one mapping using the format proposed by Geyser PR #6829.
-     * Minecraft 1.21.1 stores sky/fog colors in effects; the proposed Geyser reader
-     * expects these values under the visual attributes used by newer Java data packs.
+     * Builds one mapping using the official Geyser custom-biome mappings format.
+     * Minecraft 1.21.1 stores sky/fog colors in effects; Geyser reads these values
+     * from the modern visual attributes used by biome definitions.
      */
     static JsonObject toGeyserMapping(String javaId, JsonObject definition) {
         JsonObject mapping = new JsonObject();
