@@ -392,7 +392,8 @@ public final class PacketFilter {
             game.player.server.execute(() -> runReentrant(() -> listener.send(new ClientboundSetEntityDataPacket(styledId,
                     dragonData(style, (byte) ((entity.isOnFire() ? 0x01 : 0) | (entity.isInvisible() ? 0x20 : 0)), entity.getPose())))));
         }
-        boolean modelled = !dragonModel && fr.citizen.bedrock.pack.EntityModels.hasModel(entity);
+        // pas pour les créatures montrées en joueur : leur identifiant doit rester celui de la liste des joueurs
+        boolean modelled = !dragonModel && target != EntityType.PLAYER && fr.citizen.bedrock.pack.EntityModels.hasModel(entity);
         java.util.UUID sentId = modelled ? fr.citizen.bedrock.pack.EntityModels.markedId(entity, add.getUUID()) : add.getUUID();
         ClientboundAddEntityPacket replaced = new ClientboundAddEntityPacket(add.getId(), sentId, add.getX(), add.getY(), add.getZ(),
                 add.getXRot(), flip ? add.getYRot() + 180f : add.getYRot(), target, 0,

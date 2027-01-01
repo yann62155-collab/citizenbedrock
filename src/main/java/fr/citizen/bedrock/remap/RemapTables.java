@@ -53,7 +53,43 @@ public final class RemapTables {
             return id;
         }
         int[] table = registries.get(registry);
+        if (table == null && registry.key() == net.minecraft.core.registries.Registries.BIOME) table = biomeTable(registry);
         return table != null && id < table.length ? table[id] : id;
+    }
+
+    private static volatile int[] biomeTable;
+    private static volatile Registry<?> biomeRegistry;
+
+    /**
+     * Biomes des mods : la console ne connaît que les biomes vanilla. Dans les chunks envoyés à une console,
+     * chaque biome moddé prend le numéro du biome vanilla le plus proche (les noms des biomes ne changent pas,
+     * Geyser exige des noms uniques).
+     */
+    private static int[] biomeTable(Registry<?> registry) {
+        if (biomeRegistry == registry && biomeTable != null) return biomeTable;
+        synchronized (RemapTables.class) {
+            if (biomeRegistry == registry && biomeTable != null) return biomeTable;
+            int size = registry.size();
+            int[] table = new int[size];
+            java.util.Map<ResourceLocation, Integer> ids = new java.util.HashMap<>();
+            ResourceLocation[] keys = new ResourceLocation[size];
+            for (int i = 0; i < size; i++) {
+                Object value = ((net.minecraft.core.IdMap<?>) registry).byId(i);
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                ResourceLocation key = value == null ? null : ((Registry) registry).getKey(value);
+                keys[i] = key;
+                if (key != null) ids.put(key, i);
+            }
+            for (int i = 0; i < size; i++) {
+                table[i] = i;
+                if (keys[i] == null || isVanilla(keys[i])) continue;
+                Integer target = ids.get(BiomeMatcher.closest(keys[i]));
+                if (target != null) table[i] = target;
+            }
+            biomeTable = table;
+            biomeRegistry = registry;
+            return table;
+        }
     }
 
     public static boolean isVanilla(ResourceLocation id) {
