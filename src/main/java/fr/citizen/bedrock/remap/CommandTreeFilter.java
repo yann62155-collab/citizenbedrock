@@ -42,9 +42,29 @@ public final class CommandTreeFilter {
         try {
             if (!ArgumentTypeInfos.isClassRecognized(type.getClass())) return false;
             ResourceLocation id = BuiltInRegistries.COMMAND_ARGUMENT_TYPE.getKey(ArgumentTypeInfos.byClass(type));
-            return id != null && ("minecraft".equals(id.getNamespace()) || "brigadier".equals(id.getNamespace()));
+            if (id == null || !("minecraft".equals(id.getNamespace()) || "brigadier".equals(id.getNamespace()))) return false;
+            // argument vanilla qui vise un registre moddé (ex. /map_marker de Moonlight) : refusé par les clients vanilla
+            return !pointsToModdedRegistry(type);
         } catch (RuntimeException e) {
             return false;
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static boolean pointsToModdedRegistry(ArgumentType<?> type) {
+        try {
+            var template = ArgumentTypeInfos.unpack((ArgumentType) type);
+            com.google.gson.JsonObject json = new com.google.gson.JsonObject();
+            ((net.minecraft.commands.synchronization.ArgumentTypeInfo) template.type()).serializeToJson(template, json);
+            for (var e : json.entrySet()) {
+                if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isString()) {
+                    ResourceLocation rl = ResourceLocation.tryParse(e.getValue().getAsString());
+                    if (rl != null && e.getValue().getAsString().contains(":") && !"minecraft".equals(rl.getNamespace())) return true;
+                }
+            }
+            return false;
+        } catch (RuntimeException e) {
+            return true;
         }
     }
 
