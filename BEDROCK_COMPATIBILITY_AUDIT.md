@@ -32,6 +32,15 @@ Versions importantes de l'archive :
 
 Attention à la différence entre le dépôt et l'archive installée : le fichier `citizenguilds-0.1.0.jar` de `claude.zip` ne contient ni `RiftHorn.class`, ni `sounds.json`, ni `rift_spawn.ogg`, ni le dossier `bedrock_pack`. Le code source GitHub ne sera donc pas actif sur le serveur tant que le JAR CitizenGuilds correspondant n'aura pas été recompilé et remplacé.
 
+## État des versions vérifié le 1er janvier 2027
+
+- **Geyser** : la page officielle de téléchargement annonce le build **#1360 du 30 décembre 2026**, pour Java 26.4.1 et Bedrock 26.40–26.71. Les changements affichés incluent des corrections de particules et de poussières, de tags d'objets et d'empilement d'objets. Les mappings de biomes personnalisés sont désormais documentés officiellement ; CitizenBedrock les installe seulement si les classes attendues sont réellement présentes dans le JAR.
+- **Floodgate** : la page officielle publie également une build datée du 31 décembre 2026, avec un artefact NeoForge. Floodgate sert à l'identité/liaison des comptes Bedrock ; il ne convertit pas les textures, modèles, sons ou biomes. CitizenBedrock embarque sa propre vérification Floodgate et son pont Geyser/ViaProxy ; ne pas remplacer ses clés ni ses paramètres d'authentification sans migration dédiée.
+- **CitizenGuilds** : le dépôt source est passé à **0.5.1**, release GitHub **build-344 du 13 décembre 2026**. L'artefact publié est `citizenguilds-0.5.1.jar`. Le code source contient maintenant `RiftHorn.java`, `assets/citizenguilds/sounds.json`, `rift_spawn.ogg` et `bedrock_pack/`. L'archive serveur analysée précédemment contenait encore `citizenguilds-0.1.0.jar` : c'est une divergence de déploiement à corriger sur le serveur, pas une preuve que les fonctions Rift sont déjà actives en production.
+- **Inventaire des autres mods Citizen et mods tiers** : les nombres et versions listés ci-dessous proviennent de l'archive `claude.zip` précédemment fournie. Aucun manifeste JAR récent du serveur de production n'est disponible dans ce contrôle ; il est donc impossible de confirmer les versions installées actuellement de chaque mod tiers, ou d'affirmer qu'aucune régression de mod n'est apparue depuis cette archive.
+
+La version Geyser publiée vise les protocoles Java/Bedrock récents alors que le serveur Citizen reste en NeoForge 1.21.1 ; le pont utilise ViaProxy avec `target-version: 1.21-1.21.1`. Cette traduction de protocole doit être conservée et testée sur le serveur réel : la date du build Geyser seule ne prouve pas la compatibilité complète de chaque mod 1.21.1.
+
 ## Inventaire des dimensions et mondes de l'archive
 
 Le scan des 116 JAR de `claude.zip` trouve les définitions de dimension suivantes :
